@@ -1,7 +1,8 @@
 // Blockfront inbox: holds edit ideas typed into the game by players who know the password.
-// Two secrets are set in Cloudflare, never in this code: PLAYER_PASSWORD and ADMIN_KEY.
+// Secrets are set in Cloudflare, never in this code: PLAYER_PASSWORD, ADMIN_KEY, and optionally FIRE_URL and
+// FIRE_TOKEN, which start the owner's editing task when an idea arrives.
 const SITE = 'https://jackwhettingsteel.github.io', MAX_TEXT = 500, PER_DAY = 20, KEEP = 200, WRONG_PER_HOUR = 8;
-const STATUSES = ['done', 'no', 'waiting'], HOUR = 3600e3;
+const STATUSES = ['done', 'no', 'waiting'], HOUR = 3600e3, LEASE = 40 * 60e3;
 const cors = { 'Access-Control-Allow-Origin': SITE, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Vary': 'Origin' };
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...headers } });
 async function same(a, b) {
@@ -39,14 +40,34 @@ export class Inbox {
       if (ideas.filter(i => now - i.t < 24 * HOUR).length >= PER_DAY) return json({ error: 'That is ' + PER_DAY + ' ideas today. Send more tomorrow!' }, 429, cors);
       ideas.push({ id: crypto.randomUUID(), t: now, text, status: 'new', reply: '' });
       while (ideas.length > KEEP) { const i = ideas.findIndex(q => q.status !== 'new'); ideas.splice(i < 0 ? 0 : i, 1); }
-      await this.store.put('ideas', ideas);
+      await this.store.put('ideas', ideas); await this.fire(now);
     }
     return json({ ideas: ideas.slice(-20).reverse().map(({ t, text, status, reply }) => ({ t, text, status, reply })) }, 200, cors);
+  }
+  // Starts the editing task. It is told only that there is something to read, never the idea itself.
+  async fire(now) {
+    const { FIRE_URL, FIRE_TOKEN } = this.env, lease = await this.store.get('lease');
+    if (!FIRE_TOKEN || !FIRE_URL?.startsWith('https://api.anthropic.com/') || (lease && lease.until > now)) return;
+    let note; try {
+      const q = await fetch(FIRE_URL, { method: 'POST', signal: AbortSignal.timeout(8000), body: JSON.stringify({ text: 'A new idea is in the inbox.' }),
+        headers: { 'Authorization': 'Bearer ' + FIRE_TOKEN, 'Content-Type': 'application/json', 'anthropic-version': '2023-06-01', 'anthropic-beta': 'experimental-cc-routine-2026-04-01' } });
+      note = 'status ' + q.status;
+    } catch (e) { note = String(e.name); }
+    await this.store.put('fired', { t: now, note });
   }
   async admin(req, path) {
     if (!await same(req.headers.get('Authorization') || '', 'Bearer ' + this.env.ADMIN_KEY)) return json({ error: 'Not allowed.' }, 401);
     const ideas = await this.store.get('ideas') || [];
     if (req.method === 'GET' && path === '/admin/new') return json({ ideas: ideas.filter(i => i.status === 'new') });
+    if (req.method === 'GET' && path === '/admin/status') return json({ fired: await this.store.get('fired') || null, lease: await this.store.get('lease') || null, canFire: !!(this.env.FIRE_URL && this.env.FIRE_TOKEN) });
+    if (req.method === 'POST' && ['/admin/claim', '/admin/release'].includes(path)) {
+      const { lease: mine } = await req.json().catch(() => null) || {}, now = Date.now(), lease = await this.store.get('lease'), fresh = ideas.filter(i => i.status === 'new');
+      if (lease && lease.until > now && lease.id !== mine) return json({ busy: true, more: 0 });
+      if (path === '/admin/release') { if (!fresh.length) await this.store.put('lease', null); return json({ more: fresh.length }); }
+      if (!fresh.length) return json({ ideas: [] });
+      const id = lease && lease.id === mine ? mine : crypto.randomUUID(); await this.store.put('lease', { id, until: now + LEASE });
+      return json({ lease: id, ideas: fresh });
+    }
     if (req.method === 'POST' && path === '/admin/resolve') {
       const b = await req.json().catch(() => null) || {}, i = ideas.find(q => q.id === b.id);
       if (!i || !STATUSES.includes(b.status)) return json({ error: 'Unknown idea or status.' }, 400);
