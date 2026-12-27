@@ -1,0 +1,9 @@
+{
+  "name": "blockfront-inbox", "version": "1.0.0", "private": true,
+  "scripts": { "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.0.0" },
+  "cloudflare": { "bindings": {
+    "PLAYER_PASSWORD": { "description": "The password players type in the game before they can suggest an edit. Use a new one, at least 8 characters." },
+    "ADMIN_KEY": { "description": "The long random key that lets the owner's computer read the ideas. Paste it from the clipboard." }
+  } }
+}
