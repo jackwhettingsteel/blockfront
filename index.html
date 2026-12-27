@@ -298,6 +298,13 @@ const pz=document.createElement('button');pz.id='pz';pz.textContent='II';documen
 function el(tag,text,fn){const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;menu.append(e);return e}
 function panel(title){menu.hidden=false;menu.innerHTML='';el('h2',title)}
 function pair(...list){const d=el('div','');d.className='pair';for(const q of list)d.append(el('button',...q))}
+function welcome(change){
+ panel(change?'NEW USERNAME':'WHAT’S YOUR USERNAME?');el('div','Make up a fun one. Don’t use your real name. This device will remember it.');
+ const i=el('input','');i.placeholder='Username';i.maxLength=16;i.value=change?name:'';i.setAttribute('aria-label','Username');
+ const ok=()=>{const v=i.value.trim().replace(/\s+/g,' '),old=name;if(!v){i.placeholder='Type a username first';i.focus();return}name=v;if(locked()){name=old;i.value='';i.placeholder='That name is reserved';return}try{localStorage.setItem('name',name)}catch(e){}beep(880,.2);home((change?'You are now ':'Welcome, ')+name+'!')};
+ i.onkeydown=e=>{if(e.key=='Enter')ok()};
+ el('button',change?'Save':'START',ok).className='go';if(change)el('button','Back',()=>home());
+}
 function shopHub(){panel('SHOP · '+save.gems+' gems');el('button','Back',()=>home());el('button','👕 Skins & bullets',()=>store());el('button','🐶 Pets',()=>petShop());el('button','🌟 Mega Collection',()=>mega());el('button','🎡 Lucky spin',()=>spin());el('button','🎟️ Redeem a code',()=>codes())}
 function overPanel(){panel('GAME OVER');el('div','Score '+score+' · Wave '+wave+' · Best '+best);el('button','PLAY AGAIN',()=>{reset();kills=0;menu.hidden=true;state='play';hud()}).className='go';el('button','Home',()=>home())}
 function send(){if(!room||mode!='mp'||!name)return;peers=allPeers.filter(q=>q.presence.rc===roomCode);const f=v=>+v.toFixed(3);
@@ -314,9 +321,9 @@ function askCode(then){
 function home(msg){roomCode='';picked=false;isHost=false;hcmd=null;hbans=[];
  state='start';firing=false;shop.hidden=true;mode='solo';if(room)room.presence({n:null,on:false,s:null}).catch(()=>{});
  theme='';holding=deleting=false;
- panel('BLOCKFRONT');el('div','Level '+level()+' · '+save.gems+' gems · Best '+best);if(msg)el('b',msg);
- const i=el('input','');i.placeholder='Create a username';i.maxLength=16;i.value=name;i.oninput=()=>name=i.value.trim();
- const go=m=>{name=i.value.trim();if(!name){i.focus();return}
+ if(!name)return welcome();
+ panel('BLOCKFRONT');el('b','Playing as '+name);if(opOn)el('div','👑 OFFICIAL OWNER').className='owner';el('div','Level '+level()+' · '+save.gems+' gems · Best '+best);if(msg)el('b',msg);
+ const go=m=>{if(!name)return home();
   try{localStorage.setItem('name',name)}catch(e){}
   if(m=='mp'&&!room){home('Multiplayer isn’t available here. You need to be signed in and invited to this game.');return}
   if(m=='mp'&&!roomCode){askCode(()=>go(m));return}
@@ -554,7 +561,7 @@ const u6=update,h6=hurt,r6=reset,pa6=pause;
 reset=()=>{hits=0;r6();if(mode=='solo'){hp=LEVELS[diff][3];hud()}};
 hurt=()=>{if(safe>0)return;hits+=LEVELS[diff][2];if(hits<1){safe=.8;shake=.2;return}hits-=1;h6()};
 update=dt=>{const before=[...foes,...bad].map(f=>[f,f.x,f.y]);u6(dt);if(mode!='solo')return;const k=LEVELS[diff][1];for(const [f,x,y] of before){f.x=x+(f.x-x)*k;f.y=y+(f.y-y)*k}};
-function settings(back){panel('SETTINGS');el('div','Difficulty (solo modes)');LEVELS.forEach((q,i)=>el('button',(diff==i?'✔ ':'')+q[0],()=>{diff=i;hits=0;try{localStorage.setItem('diff',i)}catch(e){}settings(back)}));el('h3','Sound');el('button','Sound: '+(sound?'ON':'OFF'),()=>{sound=!sound;try{localStorage.setItem('sound',sound?'on':'off')}catch(e){}beep(880,.1);settings(back)});el('button','Back',back)}
+function settings(back){panel('SETTINGS');el('div','Difficulty (solo modes)');LEVELS.forEach((q,i)=>el('button',(diff==i?'✔ ':'')+q[0],()=>{diff=i;hits=0;try{localStorage.setItem('diff',i)}catch(e){}settings(back)}));el('h3','Sound');el('button','Sound: '+(sound?'ON':'OFF'),()=>{sound=!sound;try{localStorage.setItem('sound',sound?'on':'off')}catch(e){}beep(880,.1);settings(back)});if(state=='start'){el('h3','Username: '+name);el('button','Change username',()=>welcome(true))}el('button','Back',back)}
 pause=()=>{if(state!='play')return;pa6();el('button','⚙️ Settings',()=>settings(()=>{state='play';pause()}))};
 pz.onclick=()=>pause();
 </script>
@@ -596,6 +603,7 @@ function spin(msg){panel('LUCKY SPIN');if(typeof msg=='string')el('h2',msg);el('
 #menu button,#shop button,#side button{cursor:pointer}
 #menu button:active,#shop button:active,#side button:active,#fire:active{transform:translateY(2px)}
 #menu .go{background:#c0392b;border-color:#c0392b;color:#fff;font-size:22px;padding:18px}
+.owner{align-self:center;text-align:center;padding:8px;border-radius:8px;background:#1d2418;color:#ffd23f;letter-spacing:1px}
 #menu .gift{background:#ffd23f;border-color:#ffd23f;color:#1d2418}
 #menu textarea{resize:vertical;user-select:text;-webkit-user-select:text}.idea{overflow-wrap:anywhere;margin-top:6px}
 .pair>:last-child:nth-child(odd){grid-column:1/-1}
@@ -858,7 +866,7 @@ async function suggest(){
 function ideaPage(d,msg){
  panel('SUGGEST AN EDIT');if(msg||d.error)el('b',msg||d.error);
  el('div','What should change in the game? Don’t type real names or private things.');
- if(opOn)el('div','⚡ Admin commands are unlocked! Play any mode, then press pause.');
+ if(opOn)el('div','👑 You are the official owner! Admin commands are unlocked: play any mode, then press pause.');
  const i=el('textarea','');i.rows=5;i.maxLength=500;i.placeholder='Example: add a giant ice monster to wave 10';i.value=ideaDraft;i.oninput=()=>ideaDraft=i.value;
  const b=el('button','Send idea',async()=>{
   if(!i.value.trim()){i.focus();return}b.disabled=true;b.textContent='Sending…';
@@ -889,7 +897,10 @@ function opPanel(){
 }
 const opPause=pause;
 pause=()=>{if(state!='play')return;opPause();if(opOn&&mode=='solo')el('button','⚡ Admin commands',opPanel).className='gift'};
-if(ideaPass)ask('/mine').then(d=>{if(d.locked)keepPass('')});
+if(ideaPass)ask('/mine').then(d=>{if(d.locked)keepPass('');else if(opOn&&menu.querySelector('h2')?.textContent=='BLOCKFRONT')home()});
+/* owner badge: a crown in the game too */
+const crownDraw=draw;
+draw=dt=>{crownDraw(dt);if(opOn&&state=='play')label('👑',p.x,p.y-20*psize,14)};
 home();requestAnimationFrame(loop);
 </script>
 </body></html>
