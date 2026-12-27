@@ -323,7 +323,7 @@ function home(msg){roomCode='';picked=false;isHost=false;hcmd=null;hbans=[];
   mode=m;joinedAt=Date.now();reset();kills=0;died=null;cmd=null;if(m=='mp'){queue=[];msg=0}menu.hidden=true;state='play';hud()};
  el('button','PLAY',()=>go('solo')).className='go';
  if(save.day!=new Date().toDateString())el('button','🎁 Daily gift',()=>daily()).className='gift';
- pair(['🧟 More modes',()=>modes()],['🛒 Shop',()=>shopHub()],['📜 Quests'+(EVENT=='xmas'?' 🎄':''),()=>quests()],['🏆 Trophies',()=>trophies()],['🎣 Fishing',()=>fishing()],['⚙️ Settings',()=>settings(()=>home())]);
+ pair(['🧟 More modes',()=>modes()],['🛒 Shop',()=>shopHub()],['📜 Quests'+(EVENT=='xmas'?' 🎄':''),()=>quests()],['🏆 Trophies',()=>trophies()],['♟️ Chess',()=>chess()],['🎣 Fishing',()=>fishing()],['⚙️ Settings',()=>settings(()=>home())]);
  el('button','💡 Suggest an edit',()=>suggest());
 }
 function pause(){
@@ -597,6 +597,12 @@ function spin(msg){panel('LUCKY SPIN');if(typeof msg=='string')el('h2',msg);el('
 #menu .go{background:#c0392b;border-color:#c0392b;color:#fff;font-size:22px;padding:18px}
 #menu .gift{background:#ffd23f;border-color:#ffd23f;color:#1d2418}
 #menu textarea{resize:vertical;user-select:text;-webkit-user-select:text}.idea{overflow-wrap:anywhere;margin-top:6px}
+.pair>:last-child:nth-child(odd){grid-column:1/-1}
+.board{display:grid;grid-template-columns:repeat(8,1fr);border:3px solid var(--fg);border-radius:6px;overflow:hidden}
+#menu .sq{aspect-ratio:1;min-width:0;padding:0;border:0;border-radius:0;background:#ecdcb4;font:min(9vw,44px)/1 sans-serif;display:grid;place-items:center;position:relative;transform:none;touch-action:manipulation}
+#menu .sq.dark{background:#7a9a57}#menu .sq.last{box-shadow:inset 0 0 0 99px rgba(255,214,60,.45)}#menu .sq.picked{box-shadow:inset 0 0 0 99px rgba(255,170,0,.7)}#menu .sq.check{box-shadow:inset 0 0 0 99px rgba(230,30,40,.65)}#menu .sq.take{box-shadow:inset 0 0 0 4px #d3203a}
+#menu .sq.white{color:#fff;text-shadow:0 0 2px #000,0 1px 2px #000,0 0 1px #000}#menu .sq.black{color:#16181c}
+#menu .sq.to::after{content:'';width:30%;height:30%;border-radius:50%;background:rgba(20,24,16,.45)}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 </style>
 <script>
@@ -706,6 +712,99 @@ draw=dt=>{
  foodDraw(dt);if(mode!='solo'||!['play','pause','choose'].includes(state))return;const t=performance.now()/1000;
  for(const f of food){if(f.t<3&&Math.sin(t*18)>.2)continue;const y=f.y+Math.sin(t*4+f.x)*3;g.fillStyle='rgba(0,0,0,.25)';g.fillRect(f.x-9,f.y+13,18,4);for(const [a,b,w,h,col] of f.q.px){g.fillStyle=col;g.fillRect(f.x+a,y+b,w,h)}}
 };
+/* chess: full rules against the computer. Squares are 0..63 from the top left; capitals are white. */
+const C_VAL={p:100,n:320,b:330,r:500,q:900,k:0},C_KN=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],C_DI=[[1,1],[1,-1],[-1,1],[-1,-1]],C_ST=[[1,0],[-1,0],[0,1],[0,-1]];
+const C_ICON={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'},C_NAME={k:'king',q:'queen',r:'rook',b:'bishop',n:'knight',p:'pawn'};
+const C_LV=[['Easy',10],['Medium',30],['Hard',75]];
+const cWhite=q=>q<'a';
+function cStart(){return{b:[...'rnbqkbnrpppppppp'+'.'.repeat(32)+'PPPPPPPPRNBQKBNR'],w:true,c:'KQkq',e:-1,h:0}}
+function cHit(b,s,white){
+ const x=s%8,y=s>>3,at=(i,j)=>i<0||j<0||i>7||j>7?'':b[j*8+i],is=(q,k)=>q==(white?k.toUpperCase():k);
+ const d=white?1:-1;if(is(at(x-1,y+d),'p')||is(at(x+1,y+d),'p'))return true;
+ for(const [i,j] of C_KN)if(is(at(x+i,y+j),'n'))return true;
+ for(const [set,k] of [[C_DI,'b'],[C_ST,'r']])for(const [i,j] of set)for(let n=1;n<8;n++){const q=at(x+i*n,y+j*n);if(q=='.')continue;if(q&&(is(q,k)||is(q,'q')||(n==1&&is(q,'k'))))return true;break}
+ return false;
+}
+const cCheck=(o,white=o.w)=>cHit(o.b,o.b.indexOf(white?'K':'k'),!white);
+function cGo(o,m){
+ const b=o.b.slice(),q=b[m.f],k=q.toLowerCase();b[m.t]=m.p?(o.w?m.p.toUpperCase():m.p):q;b[m.f]='.';
+ if(m.ep)b[m.t+(o.w?8:-8)]='.';
+ if(m.cs){const [a,z]=m.t>m.f?[m.f+3,m.f+1]:[m.f-4,m.f-1];b[z]=b[a];b[a]='.'}
+ let c=o.c;if(c)for(const s of [m.f,m.t])c=c.replace({60:/[KQ]/g,4:/[kq]/g,63:'K',56:'Q',7:'k',0:'q'}[s]??'#','');
+ return{b,w:!o.w,c,e:k=='p'&&Math.abs(m.t-m.f)==16?(m.t+m.f)/2:-1,h:k=='p'||o.b[m.t]!='.'?0:o.h+1};
+}
+function cMoves(o,loud){
+ const L=[],{b,w}=o;
+ for(let f=0;f<64;f++){const q=b[f];if(q=='.'||cWhite(q)!=w)continue;const x=f%8,y=f>>3,k=q.toLowerCase();
+  const add=(t,o2)=>L.push({f,t,...o2}),free=t=>b[t]=='.',foe=t=>b[t]!='.'&&cWhite(b[t])!=w;
+  if(k=='p'){const d=w?-8:8,last=w?0:7,put=(t,z)=>(t>>3)==last?['q','r','b','n'].forEach(p=>add(t,{p})):add(t,z);
+   if(free(f+d)){if(!loud||((f+d)>>3)==last)put(f+d);if(!loud&&y==(w?6:1)&&free(f+2*d))add(f+2*d)}
+   for(const i of [-1,1]){if(x+i<0||x+i>7)continue;const t=f+d+i;if(foe(t))put(t);else if(t==o.e)add(t,{ep:1})}}
+  else{const far=!'nk'.includes(k);for(const [i,j] of k=='n'?C_KN:k=='b'?C_DI:k=='r'?C_ST:[...C_DI,...C_ST])for(let n=1;n<(far?8:2);n++){const X=x+i*n,Y=y+j*n;if(X<0||Y<0||X>7||Y>7)break;const t=Y*8+X;if(free(t)){if(!loud)add(t);continue}if(foe(t))add(t);break}
+   if(k=='k'&&!loud&&o.c&&f==(w?60:4)&&!cHit(b,f,!w)){
+    if(o.c.includes(w?'K':'k')&&free(f+1)&&free(f+2)&&!cHit(b,f+1,!w))add(f+2,{cs:1});
+    if(o.c.includes(w?'Q':'q')&&free(f-1)&&free(f-2)&&free(f-3)&&!cHit(b,f-1,!w))add(f-2,{cs:1})}}}
+ return L.filter(m=>!cCheck(cGo(o,m),w));
+}
+function cScore(o){
+ let s=0,big=0;for(const q of o.b)if('QqRr'.includes(q))big++;
+ for(let i=0;i<64;i++){const q=o.b[i];if(q=='.')continue;const w=cWhite(q),k=q.toLowerCase(),x=i%8,y=w?i>>3:7-(i>>3),mid=3.5-Math.max(Math.abs(x-3.5),Math.abs(y-3.5));
+  let v=C_VAL[k];if(k=='p')v+=(6-y)*7+(x>1&&x<6?mid*8:0);else if(k=='n'||k=='b')v+=mid*12-(y==7?12:0);else if(k=='q')v+=mid*3;else if(k=='k')v+=big>3?-mid*14+(y==7?12:0):mid*12;s+=w?v:-v}
+ return o.w?s:-s;
+}
+let cEnd=0;
+function cSearch(o,d,a,z,ply){
+ if(performance.now()>cEnd)throw 0;
+ const check=cCheck(o),quiet=d<=0&&!check;
+ if(quiet||ply>12){const s=cScore(o);if(s>=z||ply>12)return s;if(s>a)a=s}
+ const L=cMoves(o,quiet);if(!L.length)return quiet?a:check?ply-99999:0;if(o.h>=100)return 0;
+ cSort(o,L);for(const m of L){const s=-cSearch(cGo(o,m),d-1,-z,-a,ply+1);if(s>a)a=s;if(a>=z)break}
+ return a;
+}
+function cSort(o,L){const v=m=>(o.b[m.t]!='.'?C_VAL[o.b[m.t].toLowerCase()]*10-C_VAL[o.b[m.f].toLowerCase()]+1000:0)+(m.p=='q'?9000:0);L.sort((a,b)=>v(b)-v(a))}
+function cThink(o,lv){
+ const L=cMoves(o).sort(()=>Math.random()-.5);cSort(o,L);let best=L[0];
+ if(lv==0&&Math.random()<.4)return L[Math.random()*L.length|0];
+ cEnd=performance.now()+(lv==2?1500:600);
+ try{for(let d=1;d<=[1,2,6][lv];d++){let a=-1e9,pick=null;for(const m of L){const s=-cSearch(cGo(o,m),d-1,-1e9,-a,1);if(s>a){a=s;pick=m}}best=pick||best;L.splice(L.indexOf(best),1);L.unshift(best);if(a>90000)break}}catch(e){if(e!==0)throw e}
+ return best;
+}
+const cKey=o=>o.b.join('')+o.w+o.c+(cMoves(o).some(m=>m.ep)?o.e:'');
+function cResult(G){
+ const o=G.o;if(!cMoves(o).length)return cCheck(o)?(o.w?'Checkmate. The computer wins!':'Checkmate! You win!'):'Stalemate. It’s a draw.';
+ if(o.h>=100)return'Draw: 50 moves with no captures.';if(G.keys.filter(k=>k==G.keys[G.keys.length-1]).length>=3)return'Draw: same position three times.';
+ const left=o.b.filter(q=>!'.Kk'.includes(q));if(!left.length||(left.length==1&&'nNbB'.includes(left[0])))return'Draw: not enough pieces left.';
+ return'';
+}
+let chessG=null;
+function chess(){
+ if(chessG&&!chessG.over)return chessBoard();
+ panel('♟️ CHESS');el('div','Beat the computer to win gems. You play white. Wins so far: '+(save.chess||0));
+ C_LV.forEach((q,i)=>{el('button',q[0]+' · win '+q[1]+' gems',()=>{const o=cStart();chessG={o,lv:i,keys:[cKey(o)],past:[],last:null,over:'',undone:false};chessBoard()}).style.padding='18px'});
+ el('button','Back',()=>home());
+}
+function cPlay(m){
+ const G=chessG,took=m.ep||G.o.b[m.t]!='.';G.past.push({o:G.o,last:G.last});G.o=cGo(G.o,m);G.keys.push(cKey(G.o));G.last=m;G.over=cResult(G);beep(took?240:420,.08);
+ if(G.over){const win=G.over.includes('You win');if(win){save.chess=(save.chess||0)+1;if(!G.undone){save.gems+=C_LV[G.lv][1];G.over+=' +'+C_LV[G.lv][1]+' gems'}keep()}beep(win?990:150,.3)}
+}
+function chessBoard(pickd=-1,promo=null){
+ const G=chessG,o=G.o,legal=o.w&&!G.over?cMoves(o):[],check=cCheck(o);
+ panel('♟️ CHESS');el('b',G.over||(promo?'Pick a piece for your pawn':(check?'Check! ':'')+(o.w?'Your turn':'Computer is thinking…'))).setAttribute('role','status');
+ const count=w=>{const full={p:8,n:2,b:2,r:2,q:1};return Object.keys(full).map(k=>C_ICON[k].repeat(Math.max(0,full[k]-o.b.filter(q=>q==(w?k.toUpperCase():k)).length))).join('')};
+ el('div','You took: '+(count(false)||'nothing yet'));
+ const B=el('div','');B.className='board';
+ o.b.forEach((q,i)=>{const s=document.createElement('button'),to=pickd>=0&&legal.some(m=>m.f==pickd&&m.t==i),w=cWhite(q);
+  s.className='sq'+(((i%8)+(i>>3))%2?' dark':'')+(q!='.'?w?' white':' black':'')+(i==pickd?' picked':'')+(to?q!='.'?' take':' to':'')+(G.last&&(G.last.f==i||G.last.t==i)?' last':'')+(check&&q==(o.w?'K':'k')?' check':'');
+  if(q!='.')s.textContent=C_ICON[q.toLowerCase()]+'\uFE0E';
+  s.setAttribute('aria-label','abcdefgh'[i%8]+(8-(i>>3))+(q=='.'?'':(w?' white ':' black ')+C_NAME[q.toLowerCase()])+(to?', can move here':''));
+  s.onclick=()=>{if(G.over||!o.w)return;const ms=legal.filter(m=>m.f==pickd&&m.t==i);if(ms.length>1)return chessBoard(pickd,ms);if(ms.length){cPlay(ms[0]);return chessBoard()}chessBoard(q!='.'&&w&&i!=pickd?i:-1)};
+  B.append(s)});
+ if(promo)pair(...promo.map(m=>[C_ICON[m.p]+'\uFE0E '+C_NAME[m.p],()=>{cPlay(m);chessBoard()}]));
+ if(G.over)el('button','NEW GAME',()=>{chessG=null;chess()}).className='go';
+ else pair(['↩︎ Undo (no gems)',()=>{if(!G.o.w||G.past.length<2)return;G.past.pop();const q=G.past.pop();G.keys.splice(-2);G.o=q.o;G.last=q.last;G.undone=true;chessBoard()}],['🏳️ Give up',()=>{chessG=null;chess()}]);
+ el('button','Back',()=>home());
+ if(!o.w&&!G.over)setTimeout(()=>{if(chessG!=G||G.o!=o||!B.isConnected)return;cPlay(cThink(o,G.lv));chessBoard()},350);
+}
 /* suggestion box: ideas go to the private inbox, which checks the password */
 const INBOX='https://blockfront-inbox.jackpw51.workers.dev';
 let ideaPass='',ideaDraft='',opOn=false;
