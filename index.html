@@ -708,13 +708,13 @@ draw=dt=>{
 };
 /* suggestion box: ideas go to the private inbox, which checks the password */
 const INBOX='https://blockfront-inbox.jackpw51.workers.dev';
-let ideaPass='',ideaDraft='';
+let ideaPass='',ideaDraft='',opOn=false;
 try{ideaPass=localStorage.getItem('ideaPass')||''}catch(e){}
 async function ask(path,body){
- try{const q=await fetch(INBOX+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:ideaPass,...body})}),d=await q.json();return q.ok?d:{error:d.error||'Something went wrong.',locked:q.status==401}}
+ try{const q=await fetch(INBOX+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:ideaPass,...body})}),d=await q.json();opOn=q.ok||(q.status!=401&&opOn);return q.ok?d:{error:d.error||'Something went wrong.',locked:q.status==401}}
  catch(e){return{error:'Can’t reach the inbox. Check your internet and try again.'}}
 }
-function keepPass(v){ideaPass=v;try{v?localStorage.setItem('ideaPass',v):localStorage.removeItem('ideaPass')}catch(e){}}
+function keepPass(v){ideaPass=v;opOn=false;try{v?localStorage.setItem('ideaPass',v):localStorage.removeItem('ideaPass')}catch(e){}}
 function ideaLock(msg){
  panel('SUGGEST AN EDIT');el('div','You need the password to send ideas.');if(msg)el('b',msg);
  const i=el('input','');i.type='password';i.placeholder='Password';i.maxLength=100;
@@ -730,6 +730,7 @@ async function suggest(){
 function ideaPage(d,msg){
  panel('SUGGEST AN EDIT');if(msg||d.error)el('b',msg||d.error);
  el('div','What should change in the game? Don’t type real names or private things.');
+ if(opOn)el('div','⚡ Admin commands are unlocked! Play any mode, then press pause.');
  const i=el('textarea','');i.rows=5;i.maxLength=500;i.placeholder='Example: add a giant ice monster to wave 10';i.value=ideaDraft;i.oninput=()=>ideaDraft=i.value;
  const b=el('button','Send idea',async()=>{
   if(!i.value.trim()){i.focus();return}b.disabled=true;b.textContent='Sending…';
@@ -742,6 +743,25 @@ function ideaPage(d,msg){
  for(const q of d.ideas||[]){el('div',({new:'⏳ Waiting',done:'✅ Done',no:'❌ Not this one',waiting:'👀 Being checked'}[q.status]||'⏳ Waiting')+': '+q.text).className='idea';if(q.reply)el('div','↳ '+q.reply)}
  el('button','Forget password on this device',()=>{keepPass('');home()});
 }
+/* admin commands: solo only, shown once the inbox has accepted the password */
+function opPanel(){
+ if(!opOn||mode!='solo')return;
+ panel('⚡ ADMIN COMMANDS');el('button','Back',()=>{state='play';pause()});
+ const list=(title,...q)=>{el('h3',title);pair(...q)};
+ const go=(label,fn)=>[label,()=>{resume();fn();hud()}],stay=(label,fn)=>[label,()=>{const y=menu.scrollTop;fn();hud();opPanel();menu.scrollTop=y}];
+ const flag=(label,k)=>stay(label+': '+(cheat[k]?'ON':'OFF'),()=>cheat[k]=!cheat[k]);
+ const skip=n=>{foes=[];queue=[];if(theme=='endless')endT+=25*n;else wave+=n-1};
+ list('Powers',stay('God mode: '+(god?'ON':'OFF'),()=>god=!god),flag('One-hit kills','oneHit'),flag('Rapid fire','rapid'),flag('Super speed','speed'),flag('Endless bombs','bombs'),flag('Free building','freeWalls'),flag('Freeze monsters','freezeMonsters'),flag('Invisible','invisible'));
+ list('Size',go('Giant',()=>cheat.size=2),go('Normal',()=>cheat.size=1),go('Tiny',()=>cheat.size=.5));
+ list('Get stuff',stay('50 hearts',()=>hp=Math.max(hp,50)),stay('+10,000 coins',()=>coins+=10000),stay('+1000 gems',()=>save.gems+=1000),stay('All skins & bullets',()=>{SKINS.forEach((q,i)=>save.skins.includes(i)||save.skins.push(i));BULLETS.forEach((q,i)=>save.bul.includes(i)||save.bul.push(i));note='All unlocked!';noteT=2}));
+ list('Boom',go('☢️ Nuke everything',()=>{for(const f of [...foes])damage(f,99999);rings.push({x:W/2,y:H/2,r:Math.max(W,H),t:.35});shake=.6}),go('☄️ Meteor storm',()=>{ev={k:'meteor',t:15}}),go('🔥 Frenzy',()=>{ev={k:'frenzy',t:20}}),go('🏰 Fortress',()=>{for(let i=-2;i<3;i++)for(let j=-2;j<3;j++)if(Math.max(Math.abs(i),Math.abs(j))==2){const o=cell(),w={...BUILDS[11],x:o.x+i*32,y:o.y+j*32,t:0,max:999};if(![...walls,...pads].some(q=>same(q,w)))walls.push(w)}}));
+ list('Waves',go('Skip wave',()=>skip(1)),go('Jump 5 waves',()=>skip(5)),go('Open merchant',()=>{state='shop';firing=false;keys={};openShop()}));
+ list('Equip a gun',...Object.keys(GUNS).filter(k=>!GUNS[k].mega).map(k=>go(GUNS[k].name,()=>{owned[k]=1;gun=GUNS[k]})));
+ list('Spawn',...Object.keys(T).map(t=>go(BOSSES[t]||'3 × '+t,()=>{for(let i=0;i<(BOSSES[t]?1:3);i++)foes.push(edge(t))})));
+}
+const opPause=pause;
+pause=()=>{if(state!='play')return;opPause();if(opOn&&mode=='solo')el('button','⚡ Admin commands',opPanel).className='gift'};
+if(ideaPass)ask('/mine').then(d=>{if(d.locked)keepPass('')});
 home();requestAnimationFrame(loop);
 </script>
 </body></html>
