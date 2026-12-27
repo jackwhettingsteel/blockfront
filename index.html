@@ -282,7 +282,7 @@ size();reset();state='start';
 </script><style>
 #menu{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;gap:10px;padding:40px 24px;overflow:auto}
 #menu[hidden]{display:none}
-#menu button,#menu input,#pz{font:bold 15px monospace;padding:12px;border:2px solid var(--fg);border-radius:8px;background:none;color:var(--fg);flex:none}
+#menu button,#menu input,#menu textarea,#pz{font:bold 15px monospace;padding:12px;border:2px solid var(--fg);border-radius:8px;background:none;color:var(--fg);flex:none}
 #pz{padding:2px 10px}
 </style>
 <div id="menu"></div>
@@ -324,6 +324,7 @@ function home(msg){roomCode='';picked=false;isHost=false;hcmd=null;hbans=[];
  el('button','PLAY',()=>go('solo')).className='go';
  if(save.day!=new Date().toDateString())el('button','🎁 Daily gift',()=>daily()).className='gift';
  pair(['🧟 More modes',()=>modes()],['🛒 Shop',()=>shopHub()],['📜 Quests'+(EVENT=='xmas'?' 🎄':''),()=>quests()],['🏆 Trophies',()=>trophies()],['🎣 Fishing',()=>fishing()],['⚙️ Settings',()=>settings(()=>home())]);
+ el('button','💡 Suggest an edit',()=>suggest());
 }
 function pause(){
  if(state!='play')return;state='pause';firing=false;keys={};send();
@@ -377,7 +378,7 @@ draw=dt=>{
   send();hear()}
  if((noteT-=dt)>0)text(note,H-20,14);
 };
-onkeydown=e=>{if(e.target.tagName=='INPUT')return;const k=e.key.toLowerCase();keys[k]=1;if(k==' '||k.startsWith('arrow'))e.preventDefault();if(k=='g')grenade();if(k=='b')build();if(k=='escape')state=='pause'?resume():pause()};
+onkeydown=e=>{if(['INPUT','TEXTAREA'].includes(e.target.tagName))return;const k=e.key.toLowerCase();keys[k]=1;if(k==' '||k.startsWith('arrow'))e.preventDefault();if(k=='g')grenade();if(k=='b')build();if(k=='escape')state=='pause'?resume():pause()};
 c.onpointerdown=()=>{try{ac=ac||new AudioContext()}catch(e){}if(state=='over'&&menu.hidden)overPanel()};
 menu.addEventListener('pointerdown',()=>{try{ac=ac||new AudioContext()}catch(e){}});
 if(window.claude)claude.use('user').then(async u=>{owner=(await u?.isOwner())??false});
@@ -595,6 +596,7 @@ function spin(msg){panel('LUCKY SPIN');if(typeof msg=='string')el('h2',msg);el('
 #menu button:active,#shop button:active,#side button:active,#fire:active{transform:translateY(2px)}
 #menu .go{background:#c0392b;border-color:#c0392b;color:#fff;font-size:22px;padding:18px}
 #menu .gift{background:#ffd23f;border-color:#ffd23f;color:#1d2418}
+#menu textarea{resize:vertical;user-select:text;-webkit-user-select:text}.idea{overflow-wrap:anywhere;margin-top:6px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 </style>
 <script>
@@ -684,6 +686,42 @@ function fishing(){
   if(st=='bite'){x.fillStyle='#fff';x.font='bold 30px monospace';x.fillText('!',196,90)}
   requestAnimationFrame(frame)}
  requestAnimationFrame(frame);
+}
+/* suggestion box: ideas go to the private inbox, which checks the password */
+const INBOX='https://blockfront-inbox.jackpw51.workers.dev';
+let ideaPass='',ideaDraft='';
+try{ideaPass=localStorage.getItem('ideaPass')||''}catch(e){}
+async function ask(path,body){
+ try{const q=await fetch(INBOX+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:ideaPass,...body})}),d=await q.json();return q.ok?d:{error:d.error||'Something went wrong.',locked:q.status==401}}
+ catch(e){return{error:'Can’t reach the inbox. Check your internet and try again.'}}
+}
+function keepPass(v){ideaPass=v;try{v?localStorage.setItem('ideaPass',v):localStorage.removeItem('ideaPass')}catch(e){}}
+function ideaLock(msg){
+ panel('SUGGEST AN EDIT');el('div','You need the password to send ideas.');if(msg)el('b',msg);
+ const i=el('input','');i.type='password';i.placeholder='Password';i.maxLength=100;
+ el('button','OK',()=>{if(i.value){keepPass(i.value);suggest()}});el('button','Back',()=>home());
+}
+async function suggest(){
+ if(!ideaPass)return ideaLock();
+ panel('SUGGEST AN EDIT');const w=el('div','Loading…');el('button','Back',()=>home());
+ const d=await ask('/mine');if(!w.isConnected)return;
+ if(d.locked){keepPass('');return ideaLock(d.error)}
+ ideaPage(d);
+}
+function ideaPage(d,msg){
+ panel('SUGGEST AN EDIT');if(msg||d.error)el('b',msg||d.error);
+ el('div','What should change in the game? Don’t type real names or private things.');
+ const i=el('textarea','');i.rows=5;i.maxLength=500;i.placeholder='Example: add a giant ice monster to wave 10';i.value=ideaDraft;i.oninput=()=>ideaDraft=i.value;
+ const b=el('button','Send idea',async()=>{
+  if(!i.value.trim()){i.focus();return}b.disabled=true;b.textContent='Sending…';
+  const q=await ask('/suggest',{text:i.value});if(!b.isConnected)return;
+  if(q.locked){keepPass('');return ideaLock(q.error)}
+  if(q.error)return ideaPage({ideas:d.ideas},q.error);
+  ideaDraft='';ideaPage(q,'Sent! Look here later to see if it’s done.')});
+ b.className='go';el('button','Back',()=>home());
+ if(d.ideas&&d.ideas.length)el('h3','Your ideas');
+ for(const q of d.ideas||[]){el('div',({new:'⏳ Waiting',done:'✅ Done',no:'❌ Not this one',waiting:'👀 Being checked'}[q.status]||'⏳ Waiting')+': '+q.text).className='idea';if(q.reply)el('div','↳ '+q.reply)}
+ el('button','Forget password on this device',()=>{keepPass('');home()});
 }
 home();requestAnimationFrame(loop);
 </script>
