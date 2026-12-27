@@ -687,6 +687,25 @@ function fishing(){
   requestAnimationFrame(frame)}
  requestAnimationFrame(frame);
 }
+/* food: appears on the ground in solo modes and heals you. px is [x,y,width,height,colour] */
+const FOOD=[
+ {name:'Apple',heal:1,odds:40,px:[[-8,-6,16,13,'#e02f3c'],[-6,-8,12,17,'#e02f3c'],[-1,-13,2,6,'#6b3f1d'],[1,-12,6,3,'#4caf3a'],[-6,-5,3,4,'#ff9aa0']]},
+ {name:'Pizza',heal:1,odds:30,px:[[-10,-10,20,5,'#c98235'],[-8,-5,16,5,'#ffd04a'],[-5,0,10,5,'#ffd04a'],[-2,5,4,5,'#ffd04a'],[-5,-4,4,4,'#d13a2a'],[2,-3,4,4,'#d13a2a'],[-1,2,3,3,'#d13a2a']]},
+ {name:'Burger',heal:2,odds:20,px:[[-10,-9,20,7,'#d9923b'],[-6,-8,2,2,'#fff1c9'],[0,-7,2,2,'#fff1c9'],[5,-8,2,2,'#fff1c9'],[-11,-2,22,3,'#58b53c'],[-10,1,20,4,'#6b3318'],[-10,5,20,5,'#d9923b']]},
+ {name:'Cake',heal:3,odds:10,px:[[-10,-3,20,13,'#f7b6cf'],[-10,-3,20,4,'#fff'],[-10,4,20,2,'#d8628f'],[-1,-9,2,6,'#4aa3ff'],[-1,-12,2,3,'#ffcf33'],[-7,-6,4,3,'#e02f3c'],[4,-6,4,3,'#e02f3c']]}];
+let food=[],foodT=8;
+const foodReset=reset,foodUpdate=update,foodDraw=draw;
+reset=()=>{food=[];foodT=8;foodReset()};
+update=dt=>{
+ foodUpdate(dt);if(mode!='solo'||state!='play')return;
+ if((foodT-=dt)<0&&food.length<3){foodT=16+Math.random()*6;let r=Math.random()*100;const q=FOOD.find(f=>(r-=f.odds)<0)||FOOD[0];food.push({q,x:30+Math.random()*(W-60),y:50+Math.random()*(H-90),t:18})}
+ for(const f of food){f.t-=dt;if(dist(p,f)<26){f.t=0;for(let i=0;i<f.q.heal;i++)heal();pops.push({s:'+'+f.q.heal+' ♥',x:f.x,y:f.y-14,t:1,big:f.q.heal>1});burst(f.x,f.y,'#ff8fa3',10);beep(660,.1);beep(990,.2);hud()}}
+ food=food.filter(f=>f.t>0);
+};
+draw=dt=>{
+ foodDraw(dt);if(mode!='solo'||!['play','pause','choose'].includes(state))return;const t=performance.now()/1000;
+ for(const f of food){if(f.t<3&&Math.sin(t*18)>.2)continue;const y=f.y+Math.sin(t*4+f.x)*3;g.fillStyle='rgba(0,0,0,.25)';g.fillRect(f.x-9,f.y+13,18,4);for(const [a,b,w,h,col] of f.q.px){g.fillStyle=col;g.fillRect(f.x+a,y+b,w,h)}}
+};
 /* suggestion box: ideas go to the private inbox, which checks the password */
 const INBOX='https://blockfront-inbox.jackpw51.workers.dev';
 let ideaPass='',ideaDraft='';
