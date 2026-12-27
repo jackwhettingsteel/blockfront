@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Blockfront</title>
-<meta name="description" content="Blockfront: a blocky wave shooter. Fight monsters, build towers, beat bosses. Free, plays in any browser.">
-<meta property="og:title" content="Blockfront">
+<title>Blockade Front</title>
+<meta name="description" content="Blockade Front: a blocky wave shooter. Fight monsters, build towers, beat bosses. Free, plays in any browser.">
+<meta property="og:title" content="Blockade Front">
 <meta property="og:description" content="A blocky wave shooter. Fight monsters, build towers, beat bosses. Plays in any browser.">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f2efe6;--fg:#1d2418;color-scheme:light}
@@ -261,7 +261,7 @@ function draw(dt){
  if(state=='play'&&msg>0)text(wave%10?'WAVE '+wave:'BOSS WAVE '+wave,64,26+(calm?0:Math.max(0,msg-1.8)*80));
  if(state=='start'||state=='over'){
   g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,0,W,H);
-  text(state=='over'?'GAME OVER: '+score:'BLOCKFRONT',H/2-40,28);text('Best score: '+best,H/2-8);text('Tap to continue',H/2+28);
+  text(state=='over'?'GAME OVER: '+score:'BLOCKADE FRONT',H/2-40,28);text('Best score: '+best,H/2-8);text('Tap to continue',H/2+28);
  }
  nade.textContent=ncool>0?'WAIT '+Math.ceil(ncool):'BOMB';
 }
@@ -322,7 +322,7 @@ function home(msg){roomCode='';picked=false;isHost=false;hcmd=null;hbans=[];
  state='start';firing=false;shop.hidden=true;mode='solo';if(room)room.presence({n:null,on:false,s:null}).catch(()=>{});
  theme='';holding=deleting=false;
  if(!name)return welcome();
- panel('BLOCKFRONT');el('b','Playing as '+name);if(opOn)el('div','👑 OFFICIAL OWNER').className='owner';el('div','Level '+level()+' · '+save.gems+' gems · Best '+best);if(msg)el('b',msg);
+ panel('BLOCKADE FRONT');el('b','Playing as '+name);if(opOn)el('div','👑 OFFICIAL OWNER').className='owner';el('div','Level '+level()+' · '+save.gems+' gems · Best '+best);if(msg)el('b',msg);
  const go=m=>{if(!name)return home();
   try{localStorage.setItem('name',name)}catch(e){}
   if(m=='mp'&&!room){home('Multiplayer isn’t available here. You need to be signed in and invited to this game.');return}
@@ -411,7 +411,7 @@ function store(){
 function codes(m){
  panel('CODES');if(typeof m=='string')el('div',m);const i=el('input','');i.placeholder='Type a code';
  const C={WELCOME:['+50 gems',()=>save.gems+=50],BLOCKFRONT:['+150 gems',()=>save.gems+=150],COOKIE:['Cookie skin unlocked',()=>save.skins.push(5)],LAVA:['Lava bullets unlocked',()=>save.bul.push(3)],RICH:['+60 coins in your next game',()=>bonus+=60]};
- el('button','Redeem',()=>{const k=i.value.trim().toUpperCase(),q=C[k];if(!Object.hasOwn(C,k))return codes('That code doesn’t exist.');if(save.used.includes(k))return codes('You already used that code.');q[1]();if(k!='RICH')save.used.push(k);keep();codes(q[0]+'!')});
+ el('button','Redeem',()=>{const typed=i.value.trim().toUpperCase(),k=/^BLOCKADE ?(FRONT)?$/.test(typed)?'BLOCKFRONT':typed,q=C[k];if(!Object.hasOwn(C,k))return codes('That code doesn’t exist.');if(save.used.includes(k))return codes('You already used that code.');q[1]();if(k!='RICH')save.used.push(k);keep();codes(q[0]+'!')});
  el('button','Back',shopHub);
 }
 function extra(m){
@@ -897,7 +897,7 @@ function opPanel(){
 }
 const opPause=pause;
 pause=()=>{if(state!='play')return;opPause();if(opOn&&mode=='solo')el('button','⚡ Admin commands',opPanel).className='gift'};
-if(ideaPass)ask('/mine').then(d=>{if(d.locked)keepPass('');else if(opOn&&menu.querySelector('h2')?.textContent=='BLOCKFRONT')home()});
+if(ideaPass)ask('/mine').then(d=>{if(d.locked)keepPass('');else if(opOn&&menu.querySelector('h2')?.textContent=='BLOCKADE FRONT')home()});
 /* owner badge: a crown in the game too */
 const crownDraw=draw;
 draw=dt=>{crownDraw(dt);if(opOn&&state=='play')label('👑',p.x,p.y-20*psize,14)};
