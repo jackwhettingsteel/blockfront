@@ -497,6 +497,7 @@ function askCode(then){
 /* UPDATE LOG: every time the game is edited, add one line at the TOP: [date, what changed, ...up to 4 things to show off]. Keep it short, plain and free of names.
    Every update has a moving showcase. Things are 'Skins:', 'Pets:', 'Guns:', 'Builds:', 'Bullets:', 'Chests:' (a chest skin) or 'Monsters:' and a name, or just an emoji. With none, it shows the emoji the text starts with. */
 const UPDATES=[
+ ['30 Dec 2026','👆 Tap to build: press BUILD or pick something from the MENU, then tap the ground to place it there. Drag to place a whole row, and press Done when you finish','👆','Builds:Brick','Builds:Turret','Builds:Campfire'],
  ['30 Dec 2026','🎆 New Year’s event: it starts on 1 January, when Christmas makes way. Fireworks over Night city, sparky firecracker monsters, the Midnight Clock boss and three new skins to win','Skins:Firecracker','Monsters:firecracker','Monsters:clock','Skins:Midnight Clock'],
  ['30 Dec 2026','🎬 Every update in this log now has its own moving showcase','Pets:Super Cosmic Fox','Skins:Party','Monsters:dragon','🎬'],
  ['30 Dec 2026','🔫 Every gun has a cool new model, in your hands and in the shops. Plus glowing Golden, Cosmic, Legendary and Super Cosmic versions of every gun: look for Guns in the shop','Guns:Golden Pistol','Guns:Cosmic Minigun','Guns:Legendary Rifle','Guns:Super Cosmic Laser'],
@@ -742,11 +743,14 @@ B('Cactus',10,'#2e8b3a','Y',{hp:12,aura:1,range:36}),B('Turret',25,'#555','T',{h
 B('Spikes',8,'#999','^',{flat:1,aura:2,range:20}),B('Lava',15,'#ff5a00','~',{flat:1,aura:6,range:20}),B('Campfire',12,'#c60','*',{flat:1,aura:1,range:50}),B('Slime goo',6,'#6c3','g',{flat:1,slow:.3,range:22}),B('Mine',10,'#400','!',{flat:1,mine:70,range:22}),B('TNT',30,'#d11','X',{flat:1,mine:150,range:24}),B('Heal pad',35,'#f5a','+',{flat:1,heal:6}),B('Speed pad',10,'#3cf','>',{flat:1,boost:1}),B('Coin farm',30,'#b80','$',{flat:1,farm:6})];
 let chosen=0,pads=[],deleting=false,theme='';
 const cell=()=>({x:Math.floor(p.x/32)*32+16,y:Math.floor(p.y/32)*32+16}),same=(a,b)=>a.x==b.x&&a.y==b.y;
-build=()=>{if(state!='play'||mode!='solo')return;const q=BUILDS[chosen],c0=cell();if([...walls,...pads].some(w=>same(w,c0)))return;if(!cheat.freeWalls){if(coins<q.cost){note='Need '+q.cost+' coins';noteT=1;return}coins-=q.cost}(q.flat?pads:walls).push({...q,...c0,t:0,max:q.hp});beep(330,.08);hud()};
+/* building stays on after BUILD or a pick from the menu, until Done: a tap or drag on the ground then places things there */
+let placing=false,aimAt=null;
+function placeAt(c0){if(state!='play'||mode!='solo')return;const q=BUILDS[chosen];if([...walls,...pads].some(w=>same(w,c0)))return;if(!cheat.freeWalls){if(coins<q.cost){note='Need '+q.cost+' coins';noteT=1;return}coins-=q.cost}(q.flat?pads:walls).push({...q,...c0,t:0,max:q.hp});beep(330,.08);hud()}
+build=()=>{if(state!='play'||mode!='solo')return;placing=true;placeAt(cell())};
 function remove(){if(state!='play'||mode!='solo')return;const c0=cell(),w=[...walls,...pads].find(w=>same(w,c0));if(!w)return;if(!cheat.freeWalls)coins+=Math.floor((w.cost||3)/2);walls=walls.filter(o=>o!==w);pads=pads.filter(o=>o!==w);beep(150,.08);hud()}
 del.onpointerdown=e=>{del.setPointerCapture(e.pointerId);deleting=true;remove()};del.onlostpointercapture=()=>deleting=false;
-pick.onpointerdown=()=>{if(state!='play'||mode!='solo')return;state='pause';firing=holding=deleting=false;panel('BUILD MENU · '+coins+' coins');el('button','Back',resume);
- BUILDS.forEach((q,i)=>{if(q.mega&&!(save.mb||[]).includes(i))return;const b=el('button',(chosen==i?'✔ ':'')+q.name+' · '+q.cost+'c'+(q.flat?' · floor':q.cd||q.slow?' · tower':' · '+q.hp+' HP'),()=>{chosen=i;resume()});icon('Builds',i,b)})};
+pick.onpointerdown=()=>{if(state!='play'||mode!='solo')return;state='pause';firing=holding=deleting=false;panel('BUILD MENU · '+coins+' coins');el('button','Back',resume);el('div','Pick one, then tap the ground to place it. Drag to place a row.');
+ BUILDS.forEach((q,i)=>{if(q.mega&&!(save.mb||[]).includes(i))return;const b=el('button',(chosen==i?'✔ ':'')+q.name+' · '+q.cost+'c'+(q.flat?' · floor':q.cd||q.slow?' · tower':' · '+q.hp+' HP'),()=>{chosen=i;placing=true;aimAt=null;resume()});icon('Builds',i,b)})};
 const u3=update;
 update=dt=>{
  if(mode!='solo'){u3(dt);return}
@@ -772,7 +776,7 @@ damage=(f,n)=>{const was=f.dead;dm3(f,n);if(!was&&f.dead&&['zking','rex','mother
 nextWave=()=>{nw2();if(!theme)return;const m=MODES[theme];queue=[];
  if(theme=='rush'){const L=['boss','yeti','zking','rex','dragon','mothership','pharaoh','kraken'];for(let i=0;i<Math.ceil(wave/3);i++)queue.push(L[(wave+i-1)%L.length]);coins+=25;hud()}
  else{for(let i=0;i<5+3*wave;i++)queue.push(m.kinds[Math.random()*Math.min(m.kinds.length,wave+1)|0]);if(wave%7==0)queue.push(m.boss)}};
-reset=()=>{pads=[];chosen=0;r4();if(theme=='rush'){coins+=100;hud()}};
+reset=()=>{pads=[];chosen=0;placing=false;aimAt=null;r4();if(theme=='rush'){coins+=100;hud()}};
 function modes(){panel('MORE MODES');el('button','Back',()=>home());for(const k in MODES)el('button',MODES[k].label,()=>pickDiff(()=>{name=!name||locked()?'Player':name;mode='solo';theme=k;reset();kills=0;menu.hidden=true;state='play';hud()}))}
 </script>
 <script>
@@ -1300,6 +1304,25 @@ function paintStage({cv,show,n},w,h,t){
   });
  }finally{[g,kg,mT]=old}
 }
+</script>
+<style>
+#done{position:fixed;width:max-content;z-index:2;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);padding:10px 16px;border:1px solid var(--giftline);border-radius:99px;background:var(--gift);color:var(--fg);font:700 14px/1.2 var(--font);cursor:pointer;touch-action:manipulation}
+#done[hidden]{display:none}#side #wall.lit{background:var(--gift);border-color:var(--giftline)}
+</style>
+<script>
+/* tap to build */
+const done=document.createElement('button');done.id='done';done.hidden=true;document.body.append(done);
+done.onclick=()=>{placing=false;aimAt=null;done.blur()};
+const spotAt=e=>{const r=c.getBoundingClientRect();return{x:Math.floor((e.clientX-r.left)/32)*32+16,y:Math.floor((e.clientY-r.top)/32)*32+16}},canPlace=()=>placing&&state=='play'&&mode=='solo',canvasDown=c.onpointerdown,placeDraw=draw;
+let finger=null;
+c.onpointerdown=e=>{const on=canPlace();canvasDown(e);if(!on||e.button>0)return;finger=e.pointerId;try{c.setPointerCapture(finger)}catch(_){}aimAt=spotAt(e);placeAt(aimAt)};
+c.onpointermove=e=>{if(!canPlace()||(finger!==null&&e.pointerId!==finger))return;const o=spotAt(e);if(aimAt&&same(o,aimAt))return;aimAt=o;if(finger!==null)placeAt(o)};
+c.onpointerup=c.onpointercancel=e=>{if(e.pointerId===finger){finger=null;if(e.pointerType!='mouse')aimAt=null}};
+c.onpointerleave=()=>{if(finger===null)aimAt=null};
+draw=dt=>{placeDraw(dt);const on=canPlace();if(done.hidden==on)done.hidden=!on;wall.classList.toggle('lit',on);if(!on)return;
+ const q=BUILDS[chosen],text='Tap to place: '+q.name+' · Done ✓';if(done.textContent!=text)done.textContent=text;done.style.top=c.getBoundingClientRect().top+40+'px';
+ g.fillStyle='rgba(255,255,255,.13)';for(let x=0;x<W;x+=32)g.fillRect(x,0,1,H);for(let y=0;y<H;y+=32)g.fillRect(0,y,W,1);
+ if(aimAt){const ok=(cheat.freeWalls||coins>=q.cost)&&![...walls,...pads].some(w=>same(w,aimAt));g.strokeStyle=ok?'#fff':'#ff5a4a';g.lineWidth=2.5;g.strokeRect(aimAt.x-15,aimAt.y-15,30,30);if(ok){g.save();g.globalAlpha=.55;g.translate(aimAt.x,aimAt.y);buildModel({...q,t:9});g.restore()}}};
 </script>
 <script>
 var picked=false;
