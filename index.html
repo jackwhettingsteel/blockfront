@@ -231,6 +231,8 @@ const OUTFITS={
 const BACKS={Brave(){const w=Math.sin(mT*8)*2;kr(-17,-6+w,10,13,'#d3203a');kr(-17,5+w,10,2,'#8c0e19')},Legendary(){const f=Math.sin(mT*9)*3;krs('#fff',[-13,-15-f,5,10],[-17,-13-f,4,8],[-20,-11-f,3,5])}};
 // glow behind the special versions: colour, and how much bigger they are in the game
 const GLOWS={Golden:['255,214,60',1.1],Cosmic:['190,90,255',1.18],Legendary:['255,150,30',1.28],'Super Cosmic':['255,60,240',1.45]};
+// paint for the special guns: c body, m metal, a lights
+const GUN_FINISH={Golden:{c:'#ffc928',m:'#b87a10',a:'#fffbd0'},Cosmic:{c:'#6a3ae0',m:'#2c1c70',a:'#6fe8ff'},Legendary:{c:'#ff8a1e',m:'#a02a14',a:'#fff36b'},'Super Cosmic':{c:'#e03cff',m:'#3c1480',a:'#8ffcff'}};
 const versionOf=name=>name.startsWith('Super Cosmic ')?'Super Cosmic':name.split(' ')[0];
 function petGlow(w){
  const c=GLOWS[w][0],r=kg.createRadialGradient(0,0,3,0,0,24);r.addColorStop(0,'rgba('+c+',.75)');r.addColorStop(1,'rgba('+c+',0)');kg.fillStyle=r;kg.fillRect(-24,-24,48,48);
@@ -479,7 +481,7 @@ function welcome(change){
  i.onkeydown=e=>{if(e.key=='Enter')ok()};
  el('button',change?'Save':'START',ok).className='go';if(change)el('button','Back',()=>home());
 }
-function shopHub(){panel('SHOP · '+gemText()+' gems');el('button','Back',()=>home());buyAll('everything in the shop',allGoods(),shopHub);el('button','👕 Skins & bullets',()=>store());el('button','🧰 Chest skins',()=>chestShop());el('button','🐶 Pets',()=>petShop());el('button','🌟 Mega Collection',()=>mega());el('button','🎡 Lucky spin',()=>spin());el('button','🎟️ Redeem a code',()=>codes())}
+function shopHub(){panel('SHOP · '+gemText()+' gems');el('button','Back',()=>home());buyAll('everything in the shop',allGoods(),shopHub);el('button','👕 Skins & bullets',()=>store());el('button','🧰 Chest skins',()=>chestShop());el('button','🐶 Pets',()=>petShop());el('button','🔫 Guns: up to Super Cosmic',()=>megaPage('Guns'));el('button','🌟 Mega Collection',()=>mega());el('button','🎡 Lucky spin',()=>spin());el('button','🎟️ Redeem a code',()=>codes())}
 function overPanel(){panel('GAME OVER');el('div','Score '+score+' · Wave '+wave+' · Best '+best);el('button','PLAY AGAIN',()=>{reset();kills=0;menu.hidden=true;state='play';hud()}).className='go';el('button','Home',()=>home())}
 function send(){if(!room||mode!='mp'||!name)return;peers=allPeers.filter(q=>q.presence.rc===roomCode);const f=v=>+v.toFixed(3);
  room.presence({n:name,jt:joinedAt,rc:roomCode,h:isHost||isJack(),hc:hcmd,hb:hbans,uid,on:state=='play'&&!cheat.invisible,sk:skin,sz:psize,x:f(p.x/W),y:f(p.y/H),s:shots.slice(-20).map(b=>[f(b.x/W),f(b.y/H)]),k:kills,died}).catch(()=>{});
@@ -494,6 +496,7 @@ function askCode(then){
 }
 /* UPDATE LOG: every time the game is edited, add one line at the TOP: [date, what changed]. Keep it short, plain and free of names. */
 const UPDATES=[
+ ['30 Dec 2026','🔫 Every gun has a cool new model, in your hands and in the shops. Plus glowing Golden, Cosmic, Legendary and Super Cosmic versions of every gun: look for Guns in the shop'],
  ['30 Dec 2026','👑 New Owner panel on the main menu, for the official owner: put in any gun, skin, pet, build, monster or power and your solo games start with it'],
  ['30 Dec 2026','🦸 The Skyline Squad: five new superhero skins, the villain Dusk Emperor, and five matching bullets: Sunburst, Tidal wave, Meteor, Cog and Dusk orb'],
  ['30 Dec 2026','🎣 Fishing looks alive: swing the rod to cast, watch the float fly and splash, wind the reel to pull the fish in, and see your catch leap out of the water'],
@@ -941,7 +944,7 @@ function use(t,id){if(t=='Skins')save.skin=skin=id;if(t=='Bullets')save.bcol=bco
 const kindOf=(t,q)=>t=='Bullets'?q.name.split(' ')[0]:q.name.slice(versionOf(q.name).length+1);
 const kinds=t=>{const m=new Map();for(const q of MEGA[t]){const k=kindOf(t,q);m.has(k)?m.get(k).push(q):m.set(k,[q])}return m};
 const goodsOf=(t,L)=>L.map(q=>({own:OWN[t](),id:q.id,cost:q.cost})),pictured=t=>true;
-const power=(t,id)=>{const q=t=='Pets'?PETS[id][3]:t=='Guns'?GUNS[id]:null;return q?q.coin||q.heal?' · '+(q.coin?'coin':'heals')+' every '+Math.round(q.cd*10)/10+'s'+(q.zap?' and hits for '+q.zap.dmg:''):q.dmg>=300?' · hits for '+q.dmg:' · power '+Math.round(q.dmg*(q.n||1)/q.cd):''};
+const power=(t,id)=>{const q=t=='Pets'?PETS[id][3]:t=='Guns'?GUNS[id]:null;return q?q.coin||q.heal?' · '+(q.coin?'coin':'heals')+' every '+Math.round(q.cd*10)/10+'s'+(q.zap?' and hits for '+q.zap.dmg:''):t=='Pets'&&q.dmg>=300?' · hits for '+q.dmg:' · power '+Math.round(q.dmg*(q.n||1)/q.cd):''};
 function megaPage(t){
  panel(t.toUpperCase()+' · '+gemText()+' gems');el('button','Back',mega);el('div','Tap one to see all its versions.');
  buyAll('all mega '+t.toLowerCase(),megaGoods(t),()=>megaPage(t));
@@ -951,7 +954,7 @@ function versions(t,k){
  const L=kinds(t).get(k),again=()=>{const y=menu.scrollTop;versions(t,k);menu.scrollTop=y};
  panel(k.toUpperCase()+' VERSIONS · '+gemText()+' gems');el('button','Back',()=>megaPage(t));
  buyAll('all '+k+' versions',goodsOf(t,L),again);
- for(const q of L){const has=OWN[t]().includes(q.id),b=el('button',(t=='Pets'&&GLOWS[versionOf(q.name)]?'🌟 ':'')+q.name+power(t,q.id)+(using(t,q.id)?' · equipped':has?(t=='Builds'?' · in build menu':' · equip'):' · '+q.cost+' gems'),()=>{if(!has){if(!pay(q.cost))return;OWN[t]().push(q.id)}use(t,q.id);keep();again()});b.style.borderColor=q.col;if(pictured(t))icon(t,q.id,b)}
+ for(const q of L){const has=OWN[t]().includes(q.id),b=el('button',((t=='Pets'||t=='Guns')&&GLOWS[versionOf(q.name)]?'🌟 ':'')+q.name+power(t,q.id)+(using(t,q.id)?' · equipped':has?(t=='Builds'?' · in build menu':' · equip'):' · '+q.cost+' gems'),()=>{if(!has){if(!pay(q.cost))return;OWN[t]().push(q.id)}use(t,q.id);keep();again()});b.style.borderColor=q.col;if(pictured(t))icon(t,q.id,b)}
 }
 function mega(){panel('MEGA COLLECTION · '+total()+' items');el('button','Back',shopHub);buyAll('the whole Mega Collection',Object.keys(MEGA).flatMap(megaGoods),mega);for(const t in MEGA)el('button',t+' ('+MEGA[t].length+')',()=>megaPage(t))}
 const r10=reset;
@@ -1118,6 +1121,15 @@ PET_KIN.forEach((n,a)=>{const [,price,,job]=PETS.find(q=>!q.mega&&q[0].split(' (
  const name='Super Cosmic '+n,cost=L[L.length-1].cost+2000,col=hue(285+a*7,62),job=PETS[L[0].id][3],bolt={cd:2,dmg:300},
   best=PETS[L[L.length-1].id][3],q=job.dmg?bolt:{...best,cd:best.cd*.8,zap:bolt};
  MEGA.Pets.push({id:PETS.length,name,cost,col});PETS.push(mark([name,cost,col,q]))});
+/* Golden, Cosmic, Legendary and Super Cosmic guns. Guns are saved by key, so never rename these keys. */
+const gunName=q=>q.name.split(' (')[0];
+{const addGun=(k,name,cost,cd,dmg,n)=>{GUNS[k]=mark({name,cost:9999,cd:Math.max(.04,cd),dmg:Math.round(dmg),n});MEGA.Guns.push({id:k,name,cost,col:GUN_FINISH[versionOf(name)].c})},had=[...kinds('Guns')];
+ had.forEach(([kind,L],b)=>{const n=GUNS[L[0].id].n;addGun('gold_'+b,'Golden '+kind,475+b*5,.15,6,n);addGun('legend_'+b,'Legendary '+kind,900+b*10,.1,12,n);addGun('super_'+b,'Super Cosmic '+kind,3000+b*50,.1,50,n)});
+ const names=had.map(q=>q[0]);
+ for(const [k,q] of Object.entries(GUNS)){const kind=gunName(q);if(q.mega||names.includes(kind))continue;
+  [['Golden',300,3,.9],['Cosmic',500,5,.85],['Legendary',800,8,.8],['Super Cosmic',2500,20,.7]].forEach(([w,gems,hit,quick],i)=>addGun(['gold_','cosmic_','legend_','super_'][i]+k,w+' '+kind,gems+q.cost,q.cd*quick,q.dmg*hit,q.n))}
+ for(const q of MEGA.Guns)if(q.name.startsWith('Cosmic '))q.col=GUN_FINISH.Cosmic.c;
+ MEGA.Guns.sort((a,b)=>a.cost-b.cost)}
 /* how the new monsters behave */
 const packWave=nextWave,packDamage=damage,packUpdate=update,shootAt=(f,a,v)=>bad.push({x:f.x,y:f.y,dx:Math.cos(a)*v,dy:Math.sin(a)*v});
 nextWave=()=>{packWave();if(mode!='solo'||theme||wave<4)return;const L=['spider','cactus','mimic','mage','mummy','scorpion'].slice(0,wave-3);for(let i=0;i<Math.ceil(wave/2);i++)queue.push(L[Math.random()*L.length|0]);if(wave%18==0)queue.push('pharaoh');if(wave%22==0)queue.push('kraken')};
@@ -1911,14 +1923,69 @@ structures=()=>{
 };
 /* real material colours for the shop lists too */
 for(const q of BUILDS){const m=megaPart(q);if(m)q.col=m[0][0]}for(const q of MEGA.Builds)q.col=BUILDS[q.id].col;
-/* a side view of each gun, shaped by how it shoots */
-const GUN_COL={bubble:'#3fb8e8',bees:'#ffcf33',icicle:'#9fe6ff',comet:'#ff7a2e',flame:'#ff5a1e',harpoon:'#c9ced6',rainbow:'#ff4df0',doom:'#a01020',sniper:'#3f8a4a',shotgun:'#a9743f',smg:'#4a90d8',minigun:'#d8a02e'};
-function gunPic(k){
- const q=GUNS[k],big=q.dmg>=5||q.cd>=.7,l=big?30:q.cd<.15?25:q.n>=3?24:17,h=q.dmg>=20?9:q.n>=3?7:5,c=q.col||(MEGA.Guns.find(o=>o.id==k)||{}).col||GUN_COL[k]||hue([...k].reduce((a,b)=>a*7+b.charCodeAt(0),3),52),n=Math.min(q.n,4);
- kg.save();kg.translate(24-l/2,22);bp(INK,-5,-3,4,-3,4,h+3,-6,h+6);bp('#7a5230',-3.6,-1.6,3,-1.6,3,h+1.4,-4.4,h+4);
- kr(3,h-1,7,9,INK);kr(4.2,h-1,4.6,7.6,'#8a5a36');for(let i=0;i<n;i++)gunTube(l*.55,n>1?i*h/(n-1):h/2,l*.5,n>1?Math.max(1.6,h/n):h*.55,'#8d97a3');
- kr(-1,-2,l*.7,h+4,INK);kr(.2,-.8,l*.7-2.4,h+1.6,c);kr(.2,-.8,l*.7-2.4,2,BH);if(big){kr(4,-7,11,4.4,INK);bc('#7ae0ff',13.4,-4.8,1.5)}if(q.cd<.15){kr(l*.35,h+1,5,8,INK);kr(l*.35+1,h+1,3,6.8,'#59626d')}kg.restore();
+/* gun models, side view: they point right, the hand is at 0,0. Each is [where the barrel ends, draw(paint, firing)] */
+const GUN_COL={pistol:'#4f7fd0',smg:'#4a90d8',shotgun:'#c0482e',sniper:'#3f8a4a',minigun:'#d8a02e',rifle:'#6f8a3a',burst:'#22a89a',cannon:'#5a6b8a',candy:'#e8304a',laser:'#e8eef6',nova:'#7a3fe0',dual:'#c03a6a',flame:'#e8481e',harpoon:'#2f8fb0',rainbow:'#ff4df0',doom:'#a01020',bubble:'#3fb8e8',bees:'#ffcf33',icicle:'#7fd4ff',comet:'#ff7a2e'};
+const gSlab=(x,y,w,h,c)=>{kr(x-1.2,y-1.2,w+2.4,h+2.4,INK);kr(x,y,w,h,c);kr(x,y,w,h*.3,BH);kr(x,y+h*.78,w,h*.22,BD)},
+ gGrip=(c='#3a3f48',x=0,y=1)=>{bp(INK,x-1.2,y,x+5.4,y,x+3.8,y+9.4,x-3.6,y+9.4);bp(c,x,y,x+4.2,y,x+2.7,y+8.2,x-2.2,y+8.2);bl(INK,1,x+5,y+4,x+8,y+4,x+8.4,y)},
+ gStock=(c,x=-3)=>{bp(INK,x+1,-4.2,x-8.2,-3,x-8.2,6.4,x-5,6.4,x+1,2.4);bp(c,x+1,-3,x-7,-1.8,x-7,5.2,x-5.4,5.2,x+1,1.2)},
+ gScope=(x,y,l,a)=>{kr(x+l*.3,y+2,l*.4,3,INK);gSlab(x,y,l,3,'#39414c');kr(x+l-1.6,y,1.6,3,a)},
+ gBall=(x,y,r,c)=>{bc(INK,x,y,r+1.2);bc(c,x,y,r);bc(BH,x-r*.3,y-r*.35,r*.4)},
+ gLights=(a,x,y,n,gap=3)=>{for(let i=0;i<n;i++)kr(x+i*gap,y,1.6,1.6,a)};
+const GUN_ART={
+ Pistol:[16,(q,f)=>{gGrip();gunTube(9,-1.5,6.5,2.6,q.m);gSlab(-3-f*2,-4.5,15,4.5,q.c);krs(BD,[-1.6-f*2,-4,1,3],[.4-f*2,-4,1,3]);gSlab(0,.6,9,1.8,q.m);gLights(q.a,7-f*2,-3,1)}],
+ Revolver:[20,(q,f)=>{gGrip('#8a4f2a');gunTube(7,-2.4,12.5,3.2,q.m);kr(17.4,-6,1.6,2,INK);gSlab(-3,-4.6,11,5.4,q.c);bl(INK,2,-3,-4,-6,-6.6+f*2);gBall(4,-1.6,3.4,q.m);for(const y of [-3.2,-1.6,0])kr(2.4,y-.5,3.4,.9,q.a)}],
+ SMG:[21,(q,f)=>{bl(INK,2.4,-4,-2,-10,-2,-10,4);gGrip();gSlab(7.4,1.6,3.2,9,q.m);gunTube(13,-1.6,7,2.8,'#8d97a3');gSlab(-4,-4.6,17,5.4,q.c);kr(-1,-5.8,8,1.4,INK);gLights(q.a,2,-3,3)}],
+ Rifle:[27,(q,f)=>{gStock(q.m);gGrip();bp(INK,7,1,12.6,1,14.8,9.6,9,10.6);bp(q.m,8.2,1,11.4,1,13.2,8.6,10,9.2);gunTube(17,-1.6,9.5,2.6,'#8d97a3');gSlab(12,-3.6,8,4,q.m);gSlab(-3,-4.6,15,5.6,q.c);gScope(1,-9.2,9,q.a);gLights(q.a,14,-2.2,2)}],
+ 'Assault Rifle':[27,(q,f)=>{GUN_ART.Rifle[1](q,f);gSlab(14,2,8,3,'#4a525c');kr(21,2.6,2,1.8,q.a)}],
+ Shotgun:[26,(q,f)=>{gStock('#9a5a30');gGrip('#9a5a30');gunTube(9,-3.2,16,2.8,'#8d97a3');gunTube(9,.4,16,2.8,'#8d97a3');gSlab(13-f*3,-.6,8,4.4,'#9a5a30');for(let i=0;i<3;i++)kr(14.4-f*3+i*2.2,-.2,1,3.6,BD);gSlab(-3,-5,12,6.4,q.c);krs(q.a,[0,-3.4,1.6,3.2],[3,-3.4,1.6,3.2])}],
+ Blaster:[22,(q,f)=>{gGrip(q.m);gunTube(11,-2,7,6,q.m);for(let i=0;i<3;i++)gSlab(11.5+i*2.8,-6+i*.6,.9,8-i*1.2,q.a);gBall(20,-2,2+f,q.a);bp(INK,-7,-4,-2,-8.4,8,-8.4,13,-4,13,3,-5,3);bp(q.c,-5.4,-3.6,-1.4,-7.2,7.6,-7.2,11.8,-3.6,11.8,1.8,-4.2,1.8);kr(-1.4,-7.2,9,1.8,BH);gBall(4,-2.4,2.6,q.a)}],
+ 'Triple Blaster':[21,(q,f)=>{gGrip(q.m);for(const y of [-6,-1.6,2.8]){gunTube(8,y,11-(y==-1.6?0:2),2.8,q.m);kr(y==-1.6?17.4:15.4,y-1.4,1.8,2.8,q.a)}gSlab(-4,-7.4,13,11,q.c);bp(q.a,-1,-5,5,-1.8,-1,1.4)}],
+ Carbine:[23,(q,f)=>{gSlab(-10,-3.4,7,7,q.m);gGrip();gunTube(13,-1.4,9,3,'#8d97a3');bp(INK,-5,-6,10,-6,16.4,-2.6,16.4,2.2,-5,2.2);bp(q.c,-3.8,-4.8,9.6,-4.8,15.2,-1.8,15.2,1,-3.8,1);kr(-3.8,-4.8,13,1.6,BH);krs(INK,[9,-2,1.2,2.2],[11,-2,1.2,2.2],[13,-1.6,1.2,1.8]);bl(INK,1.6,-1,-6,0,-8.4,7,-8.4,8,-6);gLights(q.a,-1,-2.6,2)}],
+ Repeater:[25,(q,f)=>{gStock(q.m);gGrip();const k=calm?0:mT*(f?22:2);for(let i=0;i<3;i++)gunTube(9,-1.6+Math.sin(k+i*2.09)*3,14.5,2.2,'#9aa5b1');gSlab(19,-6,2.6,8.8,q.m);gBall(6.5,4.6,4.4,q.m);bc(q.a,6.5,4.6,1.4);gSlab(-3,-5.4,13,7,q.c);gLights(q.a,0,-3.4,3)}],
+ Launcher:[24,(q,f)=>{gGrip();bp(q.f?q.a:'#ffcf33',21,-5.4,27-f*5,-1.4,21,2.6);gunTube(-10,-1.4,30,8.4,q.c);gSlab(-11.5,-7,3,11.2,q.m);gSlab(18.4,-7,3,11.2,q.m);kr(3,-5.6,2.4,8.4,q.a);kr(7,-5.6,2.4,8.4,q.a);gScope(0,-11,7,q.a)}],
+ Zapper:[24,(q,f)=>{gGrip(q.m);gSlab(9,-7,13,1.8,q.m);gSlab(9,2,13,1.8,q.m);const z=i=>calm?(i%2?2:-2):Math.sin(mT*31+i*2.4)*3;bl(q.a,f?2.6:1.5,10,-1.8,13,-1.8+z(1),16,-1.8+z(2),19,-1.8+z(3),23,-1.8);gBall(22,-6.2,1.8,q.a);gBall(22,2.8,1.8,q.a);gSlab(-4,-6.4,13,8.4,q.c);for(let i=0;i<3;i++)kr(-2+i*3.6,-6.4,1.4,8.4,q.a)}],
+ Sniper:[35,(q,f)=>{gStock(q.c);gGrip('#8a5a36');bl(INK,1.6,21,0,18,8);bl(INK,1.6,21,0,24,8);gunTube(11,-1.8,21,2.4,'#6a7480');gSlab(31,-3.8,3,4,q.m);gSlab(-3,-4.4,15,5.4,q.c);gScope(-1,-10,14,q.a);gBall(12.4,-8.5,2.2,q.a)}],
+ Minigun:[28,(q,f)=>{gGrip();const k=calm?0:mT*(f?30:2);for(let i=0;i<4;i++)gunTube(9,-1+Math.sin(k+i*1.57)*3.8,17,2.2,i%2?'#aab4c0':'#7d8894');gSlab(14,-6.6,2.2,11.2,q.m);gSlab(23,-6.6,2.6,11.2,q.m);gSlab(-7,-7,16,11,q.c);gBall(1,5.6,4.6,q.m);bc(q.a,1,5.6,1.5);bl(INK,2,-4,-7,-3,-11,6,-11,7,-7);gLights(q.a,-4,-4.4,4)}],
+ 'Block Cannon':[26,(q,f)=>{gGrip();gSlab(17,-6.6,7,10.4,'#8a5a36');krs(BD,[20,-6.6,1,10.4],[17,-2,7,1]);gSlab(-8,-7,24,11.4,q.c);krs(BD,[-2,-7,1.2,11.4],[6,-7,1.2,11.4]);gSlab(14,-9,3.4,15.4,q.m);for(const x of [-6,.6,8.6])krs(q.a,[x,-5,1.6,1.6],[x,1,1.6,1.6])}],
+ 'Candy Cane Blaster':[25,(q,f)=>{bl(INK,6.4,-3,-1.6,-9,-1.6,-10.4,3,-7,6);bl('#fff',4,-3,-1.6,-9,-1.6,-10.4,3,-7,6);gGrip('#2f9a4a');gunTube(6,-1.6,18,5.4,'#fff');for(let i=0;i<4;i++)bp(q.c,8+i*4,-4.3,10+i*4,-4.3,12+i*4,1.1,10+i*4,1.1);gSlab(-4,-5.4,10,7.4,q.c);bp(q.a,1,-1.8,-2.6,-4,-2.6,.4);bp(q.a,1,-1.8,4.6,-4,4.6,.4);gBall(24,-1.6,2.6,q.a)}],
+ Laser:[28,(q,f)=>{gGrip(q.m);gSlab(8,-4.8,17,1.6,q.c);gSlab(8,.4,17,1.6,q.c);kr(8,-2.8,18,2.8,'rgba(255,60,100,.45)');kr(8,-2.2,18,1.4,f?'#fff':'#ff3a5a');gBall(26,-1.4,2.2+f,'#ff3a5a');bp(INK,-8,-2,-3,-7,10,-6.4,10,3,-4,3);bp(q.c,-6.2,-1.8,-2.4,-5.8,8.8,-5.2,8.8,1.8,-3.2,1.8);bc(q.a,2,-1.8,2)}],
+ Nova:[25,(q,f)=>{gGrip(q.m);gunTube(5,-1.6,7,4,q.m);bc(INK,17,-1.6,8.6);bc(q.c,17,-1.6,7.4);bc('#1a0f38',17,-1.6,5);bstar(q.a,17,-1.6,5+f,.45,calm?0:mT*2);for(let i=0;i<6;i++){const a=i*1.047+(calm?0:mT);bc('#ffb01e',17+Math.cos(a)*7.4,-1.6+Math.sin(a)*7.4,1.3)}gSlab(-5,-5,11,6.6,q.c);gLights(q.a,-2,-3,2)}],
+ 'Dual Pistols':[20,(q,f)=>{kg.save();kg.translate(5,-6);GUN_ART.Pistol[1]({...q,c:q.f?q.c:'#3a3f48'},f);kg.restore();kg.save();kg.translate(-2,2);GUN_ART.Pistol[1](q,f);kg.restore()}],
+ Flamethrower:[26,(q,f)=>{gBall(-6,3,4.6,q.c);gSlab(-10,-5.4,9,6,q.c);kr(-7,-5.4,2,6,q.a);gGrip();bl(INK,2,-5,6,2,11,10,3);gunTube(-1,-1.8,20,3.4,'#7d8894');gSlab(4,-4.6,7,5.6,q.c);bp(INK,18,-3,24,-6,24,2.4,18,-.6);bp(q.m,19,-2.6,22.8,-4,22.8,.4,19,-1);const w=calm?0:Math.sin(mT*25)*1.2;bp('#ff8a1e',24,-4,29+w+f*7,-1.8,24,.6);bp('#ffe14d',24,-3,26.6+w+f*4,-1.8,24,-.4)}],
+ Harpoon:[33,(q,f)=>{gStock('#8a5a36');gGrip('#8a5a36');if(!f){bl(INK,3,8,-3.4,28,-3.4);bl('#dfe7ee',1.4,8,-3.4,28,-3.4);bp(INK,24,-8,34,-3.4,24,1.2,26.6,-3.4);bp('#dfe7ee',26,-6,32,-3.4,26,-.8,27.6,-3.4)}gSlab(-3,-2.8,21,4.6,q.c);bl(INK,2,16,-8,18.6,-3.4,16,2.6);bl('#e8d8a0',1,16,-8,5,-3.4,16,2.6);gBall(7,4,3.4,q.m);bc(q.a,7,4,1.2)}],
+ 'Rainbow Blaster':[25,(q,f)=>{gGrip('#fff');const k=calm?0:mT*120;for(let i=0;i<6;i++)gSlab(7+i*2.7,-6.4+i*.5,2.7,9.6-i,hue(i*55-k+3600000,58));gBall(24,-1.6,2.6,'#fff');gSlab(-5,-6,12,8.4,q.c);bstar('#fff',1,-1.8,4)}],
+ 'Doom Cannon':[30,(q,f)=>{gGrip('#26262c');for(const y of [-6,-1.4,3.2]){gunTube(10,y,16,3.2,'#4a3038');kr(24.4,y-1.6,1.8,3.2,f?'#fff36b':'#ff6a1e')}gSlab(17,-9,2.8,13.4,q.m);bp(INK,-8,-6,-4,-9,-7,-14,0,-9.6,8,-9.6,13,-14,11.6,-6,11.6,5,-8,5);bp(q.c,-6.6,-5.4,-3.4,-7.8,-4.6,-11,.4,-8.4,8,-8.4,11.2,-11,10.4,-6,10.4,3.8,-6.6,3.8);krs('#f4ecd8',[-2.6,-6,9.4,6.4],[-.8,.4,5.8,2.6]);krs('#17120c',[-1,-4,2.6,2.6],[2.8,-4,2.6,2.6],[.8,1,.8,2],[2.6,1,.8,2]);krs(q.a,[-.2,-3.2,1.2,1.2],[3.6,-3.2,1.2,1.2])}],
+ 'Bubble Blaster':[24,(q,f)=>{gGrip('#ffd23f');gunTube(8,-1.6,9,4,'#ff7ac0');bc(INK,19.6,-1.6,5.6);bc('#ff7ac0',19.6,-1.6,4.4);bc('#dff8ff',19.6,-1.6,2.8+f);gSlab(-5,-4.4,14,6,q.c);gBall(1,-7.4,4.6,'#bff2ff');krs(q.c,[-2.8,-7,7.6,3.4]);const b=calm?0:Math.sin(mT*4);bc('#fff',0,-8.4+b,1);bc('#fff',2.4,-6.4-b,.8)}],
+ 'Bee Swarm Gun':[23,(q,f)=>{gGrip('#5a3a1a');gunTube(11,-1.6,10,4.4,'#5a3a1a');kr(18.6,-3.8,2.4,4.4,q.a);bc(INK,3,-2,9);bc(q.c,3,-2,7.8);krs('#3a2412',[-3.8,-5.4,13.6,2],[-4.6,-1.4,15.2,2],[-3,2.4,12,1.8]);bc(INK,8,-2.4,1.8);const b=calm?0:Math.sin(mT*9)*1.6;for(const [x,y] of [[14,-9+b],[-6,-9-b]]){bc('#e8fbff',x,y-2,1.6);kr(x-2,y-1,4.4,2.8,INK);kr(x-1.2,y-.6,1.2,2,'#ffd23f');kr(x+.8,y-.6,1.2,2,'#ffd23f')}}],
+ 'Icicle Cannon':[28,(q,f)=>{gGrip(q.m);bp(INK,8,-8,30,-1.6,8,5);bp('#d8f6ff',9,-6.4,26.6,-1.6,9,3.2);bp(q.c,9,-1.6,26.6,-1.6,9,3.2);bp('#fff',10,-5,18,-2.8,10,-3);gSlab(-6,-6.4,15,9,q.c);for(const x of [-5,-1,3,7])bp('#e8fbff',x-1.6,2.6,x+1.6,2.6,x,6.6);kr(-6,-6.4,15,2.4,'#fff');bstar(q.a,1.4,-1.2,3)}],
+ 'Comet Launcher':[27,(q,f)=>{gGrip(q.m);bp('#ff5a1e',-16,-4,-8,-6.4,-8,3,-14,1.6,-10,-.8);bp('#ffd23f',-12,-3,-8,-4.4,-8,1);gunTube(-8,-1.6,25,7.4,q.c);bc(INK,20,-1.6,7.4);bc('#8a5a48',20,-1.6,6.2);bc('#5a3428',18,-3.6,1.6);bc('#5a3428',22,.4,1.9);bc(q.a,22.4,-4,1.1);gSlab(11,-6.8,3,10.4,q.m);bstar(q.a,2,-1.6,3.4)}]
+};
+/* which model and which paint a gun has. Paint for the special ones moves with time */
+function gunLook(q,light){
+ if(!q.look){const w=q.mega&&versionOf(q.name),kind=q.mega?q.name.slice(w.length+1):gunName(q),k=Object.keys(GUNS).find(o=>GUNS[o]==q),f=GUN_FINISH[w];
+  q.look={art:GUN_ART[kind]||GUN_ART.Rifle,w:f?w:'',paint:f?{...f,f:1}:{c:(q.mega&&(MEGA.Guns.find(o=>o.id==k)||{}).col)||GUN_COL[k]||'#4f7fd0',m:'#4a525c',a:'#7ae0ff'}}}
+ const o=q.look,paint=o.w=='Super Cosmic'&&!calm&&mT?{...o.paint,c:hue(285+Math.sin(mT*2)*45,60)}:o.w||!light?o.paint:{...o.paint,a:light};
+ return{...o,paint};
 }
+function gunModel(q,f,light){
+ const {art:[len,art],w,paint}=gunLook(q,light),mid=(len-8)/2;
+ if(w){kg.save();kg.translate(mid,0);kg.scale(1.15,.95);petGlow(w);kg.restore()}
+ if(f){flash(len+5,-1.6,7,1);if(w)bstar(paint.a,len+5,-1.6,5,.4)}
+ art(paint,f);
+ /* twinkles on the special ones */
+ if(w){const t=calm?.8:mT,n={Golden:2,Cosmic:3,Legendary:3,'Super Cosmic':5}[w];
+  for(let i=0;i<n;i++){const a=t*1.4+i*6.283/n,x=mid+Math.cos(a)*(mid+7),y=-1+Math.sin(a)*11,s=1.6+Math.sin(t*5+i*2)*.7;kStarlet(x,y,s,w=='Golden'?'#fff':w=='Legendary'?'#fff36b':['#ffe14d','#6fe8ff','#ff8df6','#fff','#8dffb0'][i])}}
+}
+const kStarlet=(x,y,r,c)=>{kr(x-r,y-.6,r*2,1.2,c);kr(x-.6,y-r,1.2,r*2,c)};
+function gunPic(k){
+ const q=GUNS[k],len=gunLook(q).art[0],z=Math.min(1.3,42/(len+13));
+ kg.save();kg.translate(24,24);kg.scale(z,z);kg.translate(-(len-10)/2,0);gunModel(q,0);kg.restore();
+}
+heldGun=()=>{
+ const q=gun||GUNS.pistol;
+ g.save();g.translate(p.x,p.y+4);g.rotate(aim);if(Math.cos(aim)<0)g.scale(1,-1);g.translate(12-recoil*5,0);g.scale(.85,.85);
+ gunModel(q,muzzle>0?1:0,BULLETS[worn(BULLETS,bcol)][1]);g.restore();
+};
 /* the numbers at the top of the game, each with a small label */
 const statBox=(k,v)=>{const e=document.createElement('span'),s=document.createElement('small');e.className='stat';s.textContent=k+' ';e.append(s,String(v));return e};
 const uiHud=hud;
