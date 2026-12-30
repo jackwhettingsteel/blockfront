@@ -478,6 +478,7 @@ function askCode(then){
 }
 /* UPDATE LOG: every time the game is edited, add one line at the TOP: [date, what changed]. Keep it short, plain and free of names. */
 const UPDATES=[
+ ['30 Dec 2026','🧰 Chest skins now have their own category in the skins shop'],
  ['30 Dec 2026','🍪 Royal Cookie skin and choc-chip cookie bullets for the owner'],
  ['30 Dec 2026','♟️ 17 new skins: more treasure chests, every chess piece, and a golden fish, trophy, prize wheel and more'],
  ['30 Dec 2026','👹 15 new bosses with their own attacks, from King Slime to the Void Titan. Boss rush has them all'],
@@ -666,11 +667,25 @@ nextWave=()=>{nw();biome();if(mode!='solo')return;progress('wave',wave,true);
  if(wave%15==0)queue.push('yeti');if(wave%25==0)queue.push('dragon')};
 reset=()=>{r3();biome()};
 draw=dt=>{d3(dt);if(EVENT=='xmas'){const t=performance.now()/1000;for(let i=0;i<40;i++)box((i*97+Math.sin(t+i)*20)%W,(i*53+t*(25+i%5*8))%H,1.5,'#fff')}};
+/* one shop button for a skin or bullet; again redraws the page it is on */
+function shopItem(title,q,i,own,cur,set,again){
+ const cost=lastOf(q),vip=ownerOnly(q),has=vip?opOn:own.includes(i),b=el('button',(vip?'👑 ':'')+q[0]+(vip&&!opOn?' · owner only':cur==i?' · equipped':has?' · equip':cost<0?' · quest reward':' · '+cost+' gems'),()=>{if(!has){if(cost<0||!pay(cost))return;own.push(i)}set(i);keep();again()});b.style.borderColor=q[1];icon(title,i,b);
+}
+/* chest skins have their own page: any skin whose name ends in Chest joins it */
+const isChest=q=>!q.mega&&/ Chest$/.test(q[0]),chestSkins=()=>SKINS.map((q,i)=>[q,i]).filter(e=>isChest(e[0])),wearSkin=i=>save.skin=skin=i;
 store=()=>{
  panel('SHOP · '+gemText()+' gems');el('button','Back',shopHub);
- const row=(title,list,own,cur,set)=>{el('h3',title);buyAll('all '+title.toLowerCase(),goods(list,own,lastOf),store);const all=list.map((q,i)=>[q,i]);(opOn?[...all.filter(e=>ownerOnly(e[0])),...all.filter(e=>!ownerOnly(e[0]))]:all).forEach(([q,i])=>{if(q.mega)return;const cost=q[q.length-1],vip=ownerOnly(q),has=vip?opOn:own.includes(i),b=el('button',(vip?'👑 ':'')+q[0]+(vip&&!opOn?' · owner only':cur==i?' · equipped':has?' · equip':cost<0?' · quest reward':' · '+cost+' gems'),()=>{if(!has){if(cost<0||!pay(cost))return;own.push(i)}set(i);keep();store()});b.style.borderColor=q[1];icon(title,i,b)})};
- row('Skins',SKINS,save.skins,skin,i=>save.skin=skin=i);row('Bullets',BULLETS,save.bul,bcol,i=>save.bcol=bcol=i);
+ const row=(title,list,own,cur,set)=>{el('h3',title);buyAll('all '+title.toLowerCase(),goods(list,own,lastOf),store);
+  if(list==SKINS){const L=chestSkins(),on=L.find(e=>e[1]==skin),n=L.filter(e=>own.includes(e[1])).length,b=el('button','🧰 Chest skins · '+L.length+(on?' · equipped':n?' · you own '+n:'')+' ▶',chestShop);b.style.borderColor='#ffcf33';icon(title,(on||L[0])[1],b)}
+  const all=list.map((q,i)=>[q,i]).filter(e=>!e[0].mega&&!(list==SKINS&&isChest(e[0])));(opOn?[...all.filter(e=>ownerOnly(e[0])),...all.filter(e=>!ownerOnly(e[0]))]:all).forEach(([q,i])=>shopItem(title,q,i,own,cur,set,store))};
+ row('Skins',SKINS,save.skins,skin,wearSkin);row('Bullets',BULLETS,save.bul,bcol,i=>save.bcol=bcol=i);
 };
+function chestShop(){
+ const L=chestSkins(),again=()=>{const y=menu.scrollTop;chestShop();menu.scrollTop=y};
+ panel('CHEST SKINS · '+gemText()+' gems');el('button','Back',()=>store());
+ buyAll('all chest skins',L.map(([q,i])=>({own:save.skins,id:i,cost:lastOf(q)})),again);
+ for(const [q,i] of L)shopItem('Skins',q,i,save.skins,skin,wearSkin,again);
+}
 function quests(){
  panel('QUESTS');el('button','Back',()=>home());
  if(EVENT=='xmas')el('div','Christmas event is on until January 6!');
