@@ -478,6 +478,7 @@ function askCode(then){
 }
 /* UPDATE LOG: every time the game is edited, add one line at the TOP: [date, what changed]. Keep it short, plain and free of names. */
 const UPDATES=[
+ ['30 Dec 2026','🍪 Royal Cookie skin and choc-chip cookie bullets for the owner'],
  ['30 Dec 2026','♟️ 17 new skins: more treasure chests, every chess piece, and a golden fish, trophy, prize wheel and more'],
  ['30 Dec 2026','👹 15 new bosses with their own attacks, from King Slime to the Void Titan. Boss rush has them all'],
  ['30 Dec 2026','🛸 Drones, puppies, UFOs and all the other pets now have 10 versions each, from Tiny to Legendary. Find them in the Mega Collection'],
@@ -1024,6 +1025,10 @@ Object.assign(SUITS,{
  'Prize Wheel':{b(){for(let i=0;i<8;i++){const a=(calm?0:mT*1.2)+i*.7854;kp(['#ff4d4d','#ffe14d','#35d0ff','#7dff6a','#ff8ac8','#ff9a1a','#a24dff','#fff'][i],0,0,Math.cos(a)*22,Math.sin(a)*22,Math.cos(a+.7854)*22,Math.sin(a+.7854)*22)}},f(){kp('#e0203a',-4,-27,4,-27,0,-18);kSmile();krs(GOLD,[-12,-12,24,1.5],[-12,10.5,24,1.5],[-12,-12,1.5,24],[10.5,-12,1.5,24]);kc(GOLD,0,6.5,3);kr(-.7,4.7,1.5,3.6,'#7a4a00')}},
  'Turret Tower':{eye:'',b(){kr(10,-9,14,6,'#39424a');kr(21,-10,4,8,'#1f262c')},f(){for(const x of [-12,-5,2,9])kr(x,-18,4,6,'#8d949e');kr(-13,-13,26,3,'#6b737d');kr(-8,-9,16,6,'#14171b');krs('#ff3b3b',[-5,-8,4,3.5],[2,-8,4,3.5]);krs('#fff',[-4.5,-7.6,1.3,1.3],[2.5,-7.6,1.3,1.3]);krs('#6b737d',[-12,2,24,1],[-12,7,24,1],[-5,3,1,4],[4,3,1,4],[-9,8,1,4],[0,8,1,4]);krs('#14171b',[-4,-1,8,1.3])}}
 });
+/* owner-only cookie set */
+SKINS.push(['Royal Cookie','#c98a45','#e0ac68',-2]);BULLETS.push(['Choc-chip cookie','#d9a066',-2]);
+SUITS['Royal Cookie']={b(){const w=calm?0:Math.sin(mT*4);kc('rgba(255,207,51,.3)',0,0,23,false);kr(-18,-8,36,22+w,'#4a1a8a');kr(-18,11+w,36,3,GOLD);for(let i=0;i<5;i++){const a=(calm?0:mT*1.5)+i*1.257,x=Math.cos(a)*24,y=Math.sin(a)*19;kc('#d9a066',x,y,3.2);krs('#4a2810',[x-1.6,y-1.4,1.3,1.3],[x+.5,y+.3,1.3,1.3])}},f(){krs('#4a2810',[-11,-9,3,3],[8,-4,3,3],[-11,1,3,3],[8,3,3,3],[-5,-12,2,2]);kSmile('#4a2810');kCrown();kr(-12,3,24,3,'#fff');krs('#ff4d8d',[-9,4,3,1],[3,4,3,1]);krs('#35d0ff',[-3,4,3,1],[8,4,3,1]);kc(GOLD,0,8,3.4);krs('#4a2810',[-1.8,6.5,1.4,1.4],[.6,8.2,1.4,1.4]);kr(17,-14,2.5,27,GOLD);kc('#d9a066',18.2,-17,4.5);krs('#4a2810',[16,-19,1.6,1.6],[19,-17,1.6,1.6],[16.6,-15.5,1.6,1.6])}};
+AMMO['Choc-chip']=c=>{krs('#e8c08a',[-2.9,-.9,.6,.6],[-2.6,.5,.5,.5],[-3.5,-.1,.5,.5]);kc(c,0,0,1.8);kg.save();kg.globalAlpha=.35;kc('#fff',-.3,-.4,1.1,false);kg.restore();krs('#4a2810',[-1,-1,.7,.7],[.4,-1.1,.6,.6],[-.2,-.1,.7,.7],[-1.1,.5,.6,.6],[.7,.4,.7,.7])};
 /* versions of the first pets (Drone, Puppy, UFO...). Each keeps its pet's own job: shooters hit harder, helpers work faster. Add new pets here only at the end of the list: saves store positions. */
 const PET_KIN=['Puppy','Lucky cat','Drone','Fairy','Baby dragon','Penguin','Piggy bank','Mini tank','Phoenix','Duckling','Snail','Kitten','Monkey','Slime buddy','Octopus','Robo dog','Chesty','Unicorn','UFO'];
 PET_KIN.forEach((n,a)=>{const [,price,,job]=PETS.find(q=>!q.mega&&q[0].split(' (')[0]==n);words('Tiny Sleepy Happy Brave Speedy Fluffy Mighty Golden Cosmic Legendary').forEach((w,b)=>{
