@@ -235,7 +235,7 @@ function petGlow(w){
  if(w=='Legendary'){kg.fillStyle='rgba(255,225,77,.5)';for(let i=0;i<8;i++){const a=(calm?0:mT*.8)+i*Math.PI/4;kg.beginPath();kg.moveTo(0,0);kg.lineTo(Math.cos(a-.13)*24,Math.sin(a-.13)*24);kg.lineTo(Math.cos(a+.13)*24,Math.sin(a+.13)*24);kg.fill()}}
 }
 function petModel(x,y,i,left){
- const q=PETS[i];if(!q||!q[2])return;const name=q[0].split(' (')[0],[w,n]=name.split(' '),glow=q.mega&&GLOWS[w],z=w=='Tiny'?.75:q.mega&&w=='Mighty'?1.12:glow&&kg==g?glow[1]:1;
+ const q=PETS[i];if(!q||!q[2])return;const name=q[0].split(' (')[0],w=name.split(' ')[0],n=name.slice(w.length+1),glow=q.mega&&GLOWS[w],z=w=='Tiny'?.75:q.mega&&w=='Mighty'?1.12:glow&&kg==g?glow[1]:1;
  kg.save();kg.translate(x,y);kg.fillStyle='rgba(0,0,0,.22)';kg.beginPath();kg.ellipse(0,11,11,3,0,0,7);kg.fill();
  kg.scale(left?-z:z,z);kg.translate(0,-Math.abs(Math.sin(mT*5))*1.5);
  if(glow)petGlow(w);if(q.mega&&BACKS[w])BACKS[w]();const h=(PALS[name]||PALS[n]||PALS.Puppy)(q[2]);
@@ -478,6 +478,7 @@ function askCode(then){
 }
 /* UPDATE LOG: every time the game is edited, add one line at the TOP: [date, what changed]. Keep it short, plain and free of names. */
 const UPDATES=[
+ ['30 Dec 2026','🛸 Drones, puppies, UFOs and all the other pets now have 10 versions each, from Tiny to Legendary. Find them in the Mega Collection'],
  ['30 Dec 2026','🌟 Golden, Cosmic and Legendary pets are stronger and glow. Tap anything in the Mega Collection to see its versions'],
  ['30 Dec 2026','📰 Added this update log'],
  ['30 Dec 2026','🍕 Food skins and treasure chest skins'],
@@ -772,7 +773,7 @@ update=dt=>{
 draw=dt=>{d5(dt);if(state!='play'||mode!='solo')return;
  for(const o of openChests)chestModel(o,mT);if(chest)chestModel(chest,mT);
  const q=PETS[save.pet];if(q[2])petModel(pet.x,pet.y,save.pet,p.x-28-pet.x<-6)};
-function petShop(){panel('PETS · '+gemText()+' gems');el('button','Back',shopHub);buyAll('all pets',goods(PETS,save.pets,q=>q[1]),petShop);el('button','🌟 Golden, Cosmic and Legendary pets',()=>megaPage('Pets')).className='gift';PETS.forEach((q,i)=>{if(q.mega)return;const has=save.pets.includes(i),b=el('button',q[0]+(save.pet==i?' · with you':has?' · choose':' · '+q[1]+' gems'),()=>{if(!has){if(!pay(q[1]))return;save.pets.push(i)}save.pet=i;keep();petShop()});if(q[2])icon('Pets',i,b)})}
+function petShop(){panel('PETS · '+gemText()+' gems');el('button','Back',shopHub);buyAll('all pets',goods(PETS,save.pets,q=>q[1]),petShop);el('button','🌟 Pet versions: Tiny to Legendary',()=>megaPage('Pets')).className='gift';PETS.forEach((q,i)=>{if(q.mega)return;const has=save.pets.includes(i),b=el('button',q[0]+(save.pet==i?' · with you':has?' · choose':' · '+q[1]+' gems'),()=>{if(!has){if(!pay(q[1]))return;save.pets.push(i)}save.pet=i;keep();petShop()});if(q[2])icon('Pets',i,b)})}
 </script>
 <script>
 const LEVELS=[['Very easy',.55,.25,10],['Easy',.75,.5,8],['Normal',1,1,5],['Hard',1.25,1,3]];
@@ -871,15 +872,15 @@ words('Fox Wolf Bear Frog Owl Panda Tiger Bunny Turtle Hamster Shark Bee Crab Ot
 words('Rusty Basic Sharp Quick Heavy Twin Frost Flame Shock Toxic Solar Lunar Pixel Turbo Mega Ultra Royal Shadow Cosmic Godly').forEach((w,a)=>words('Pistol Revolver SMG Rifle Shotgun Blaster Carbine Repeater Launcher Zapper').forEach((n,b)=>{const k='m'+a+'_'+b,name=w+' '+n,cost=40+a*25+b*5;GUNS[k]=mark({name,cost:9999,cd:Math.max(.08,.5-a*.02),dmg:1+Math.floor(a/3),n:b==4?5:b>7?3:1});MEGA.Guns.push({id:k,name,cost,col:hue(a*18)})}));
 words('Oak Pine Birch Sand Clay Marble Granite Copper Bronze Silver Steel Crystal Ruby Sapphire Titan').forEach((m,a)=>words('Fence Block Pillar Crate Barrier Bunker Spike-trap Turret Blaster-tower Fort').forEach((n,b)=>{const name=m+' '+n,cost=4+a*2+b*3,col=hue(a*24,35+b*3),o=b==6?{flat:1,aura:1+Math.floor(a/3),range:20}:b==7||b==8?{hp:15+a*3,cd:b==7?.8:1.5,shot:1+Math.floor(a/3)+(b==8?4:0),range:170+a*5}:{hp:6+a*4+b*3};MEGA.Builds.push({id:BUILDS.length,name,cost:30+a*8+b*5,col});BUILDS.push(mark(B(name,cost,col,b==7||b==8?'T':b==6?'^':'',o)))}));
 save.mb=save.mb||[];save.mg=save.mg||[];
-const TOTAL=Object.values(MEGA).reduce((n,l)=>n+l.length,0);
+const total=()=>Object.values(MEGA).reduce((n,l)=>n+l.length,0);
 const OWN={Skins:()=>save.skins,Bullets:()=>save.bul,Pets:()=>save.pets,Guns:()=>save.mg,Builds:()=>save.mb};
 const using=(t,id)=>t=='Skins'?skin==id:t=='Bullets'?bcol==id:t=='Pets'?save.pet==id:t=='Guns'?save.gunM==id:false;
 function use(t,id){if(t=='Skins')save.skin=skin=id;if(t=='Bullets')save.bcol=bcol=id;if(t=='Pets')save.pet=id;if(t=='Guns')save.gunM=save.gunM==id?null:id}
 /* each kind (Fox, Knight, Pistol...) is one row; tapping it opens its versions, where you equip or buy one */
-const kindOf=(t,q)=>q.name.split(' ')[t=='Bullets'?0:1];
+const kindOf=(t,q)=>t=='Bullets'?q.name.split(' ')[0]:q.name.slice(q.name.indexOf(' ')+1);
 const kinds=t=>{const m=new Map();for(const q of MEGA[t]){const k=kindOf(t,q);m.has(k)?m.get(k).push(q):m.set(k,[q])}return m};
 const goodsOf=(t,L)=>L.map(q=>({own:OWN[t](),id:q.id,cost:q.cost})),pictured=t=>['Skins','Bullets','Pets'].includes(t);
-const power=(t,id)=>{const q=t=='Pets'?PETS[id][3]:t=='Guns'?GUNS[id]:null;return q?' · power '+Math.round(q.dmg*(q.n||1)/q.cd):''};
+const power=(t,id)=>{const q=t=='Pets'?PETS[id][3]:t=='Guns'?GUNS[id]:null;return q?q.coin||q.heal?' · '+(q.coin?'coin':'heals')+' every '+Math.round(q.cd*10)/10+'s':' · power '+Math.round(q.dmg*(q.n||1)/q.cd):''};
 function megaPage(t){
  panel(t.toUpperCase()+' · '+gemText()+' gems');el('button','Back',mega);el('div','Tap one to see all its versions.');
  buyAll('all mega '+t.toLowerCase(),megaGoods(t),()=>megaPage(t));
@@ -891,7 +892,7 @@ function versions(t,k){
  buyAll('all '+k+' versions',goodsOf(t,L),again);
  for(const q of L){const has=OWN[t]().includes(q.id),b=el('button',(t=='Pets'&&GLOWS[q.name.split(' ')[0]]?'🌟 ':'')+q.name+power(t,q.id)+(using(t,q.id)?' · equipped':has?(t=='Builds'?' · in build menu':' · equip'):' · '+q.cost+' gems'),()=>{if(!has){if(!pay(q.cost))return;OWN[t]().push(q.id)}use(t,q.id);keep();again()});b.style.borderColor=q.col;if(pictured(t))icon(t,q.id,b)}
 }
-function mega(){panel('MEGA COLLECTION · '+TOTAL+' items');el('button','Back',shopHub);buyAll('the whole Mega Collection',Object.keys(MEGA).flatMap(megaGoods),mega);for(const t in MEGA)el('button',t+' ('+MEGA[t].length+')',()=>megaPage(t))}
+function mega(){panel('MEGA COLLECTION · '+total()+' items');el('button','Back',shopHub);buyAll('the whole Mega Collection',Object.keys(MEGA).flatMap(megaGoods),mega);for(const t in MEGA)el('button',t+' ('+MEGA[t].length+')',()=>megaPage(t))}
 const r10=reset;
 reset=()=>{r10();if(mode=='solo'&&GUNS[save.gunM]){gun=GUNS[save.gunM];owned[save.gunM]=1}};
 </script>
@@ -997,6 +998,13 @@ Object.assign(AMMO,{
  Blackhole(c){kg.save();kg.rotate(calm?0:mT*5);kg.lineWidth=.5;for(let i=0;i<3;i++){kg.strokeStyle=[c,'#6fe8ff','#ff4df0'][i];kg.beginPath();kg.arc(0,0,1.7,i*2.1,i*2.1+1.5);kg.stroke()}kg.restore();kg.lineWidth=.3;kc('#08020f',0,0,1.1);kg.strokeStyle='#ffb03a';kg.beginPath();kg.ellipse(0,0,2.1,.5,0,0,7);kg.stroke()},
  Prism(){const h=calm?0:Math.floor(mT*200);for(let i=0;i<5;i++)kr(-3.2,-1+i*.4,2.6,.42,hue(h+i*72,60));kp(hue(h,65),-1,-1.3,.6,-1.3,2,0,.6,1.3,-1,1.3);kp('rgba(255,255,255,.7)',-1,-1.3,.6,-1.3,2,0,-.4,0)}
 });
+/* versions of the first pets (Drone, Puppy, UFO...). Each keeps its pet's own job: shooters hit harder, helpers work faster. Add new pets here only at the end of the list: saves store positions. */
+const PET_KIN=['Puppy','Lucky cat','Drone','Fairy','Baby dragon','Penguin','Piggy bank','Mini tank','Phoenix','Duckling','Snail','Kitten','Monkey','Slime buddy','Octopus','Robo dog','Chesty','Unicorn','UFO'];
+PET_KIN.forEach((n,a)=>{const [,price,,job]=PETS.find(q=>!q.mega&&q[0].split(' (')[0]==n);words('Tiny Sleepy Happy Brave Speedy Fluffy Mighty Golden Cosmic Legendary').forEach((w,b)=>{
+ const name=w+' '+n,cost=price+b*60,col=b<7?hue(a*50+b*51,45+b*2):[hue(46,55),hue(275,62),hue(24,54)][b-7],shots=[1,1,1,1,1,1,1,1,2,3][b],
+  fox=PETS.find(q=>q[0]==w+' Fox')[3],aim=Math.max(job.dmg/job.cd*(1+b*.2),fox.dmg*fox.n/fox.cd),
+  q=job.dmg?{cd:job.cd,dmg:Math.max(1,Math.round(aim*job.cd/shots)),n:shots}:{...job,cd:job.cd/(1+b/9)};
+ MEGA.Pets.push({id:PETS.length,name,cost,col});PETS.push(mark([name,cost,col,q]))})});
 /* how the new monsters behave */
 const packWave=nextWave,packDamage=damage,packUpdate=update,shootAt=(f,a,v)=>bad.push({x:f.x,y:f.y,dx:Math.cos(a)*v,dy:Math.sin(a)*v});
 nextWave=()=>{packWave();if(mode!='solo'||theme||wave<4)return;const L=['spider','cactus','mimic','mage','mummy','scorpion'].slice(0,wave-3);for(let i=0;i<Math.ceil(wave/2);i++)queue.push(L[Math.random()*L.length|0]);if(wave%18==0)queue.push('pharaoh');if(wave%22==0)queue.push('kraken')};
