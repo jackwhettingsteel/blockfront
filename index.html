@@ -54,6 +54,8 @@ function nextWave(){
 function openShop(){
  shop.hidden=false;shop.innerHTML='<div>MERCHANT · Coins: '+coins+'</div>';
  const add=(label,off,fn)=>{const b=document.createElement('button');b.textContent=label;b.disabled=off;b.onclick=fn;shop.append(b)};
+ const want=Object.keys(GUNS).filter(k=>!GUNS[k].mega&&!owned[k]),sum=want.reduce((t,k)=>t+GUNS[k].cost,0);
+ if(want.length)add('🛍️ Buy all guns · '+sum+' coins',coins<sum,()=>{coins-=sum;for(const k of want)owned[k]=1;beep(880,.2);hud();openShop()});
  for(const k in GUNS){if(GUNS[k].mega&&gun!==GUNS[k])continue;const q=GUNS[k],has=owned[k];add(q.name+(gun==q?' · equipped':has?' · equip':' · '+q.cost+' coins'),gun==q||(!has&&coins<q.cost),()=>{if(!has){coins-=q.cost;owned[k]=1;beep(880,.2)}gun=q;hud();openShop()})}
  add('Extra heart · 15 coins',coins<15||hp>=10,()=>{coins-=15;hp++;hud();openShop()});
  add('Start wave '+wave,false,()=>{shop.hidden=true;state='play'});
@@ -453,7 +455,7 @@ function welcome(change){
  i.onkeydown=e=>{if(e.key=='Enter')ok()};
  el('button',change?'Save':'START',ok).className='go';if(change)el('button','Back',()=>home());
 }
-function shopHub(){panel('SHOP · '+save.gems+' gems');el('button','Back',()=>home());el('button','👕 Skins & bullets',()=>store());el('button','🐶 Pets',()=>petShop());el('button','🌟 Mega Collection',()=>mega());el('button','🎡 Lucky spin',()=>spin());el('button','🎟️ Redeem a code',()=>codes())}
+function shopHub(){panel('SHOP · '+gemText()+' gems');el('button','Back',()=>home());buyAll('everything in the shop',allGoods(),shopHub);el('button','👕 Skins & bullets',()=>store());el('button','🐶 Pets',()=>petShop());el('button','🌟 Mega Collection',()=>mega());el('button','🎡 Lucky spin',()=>spin());el('button','🎟️ Redeem a code',()=>codes())}
 function overPanel(){panel('GAME OVER');el('div','Score '+score+' · Wave '+wave+' · Best '+best);el('button','PLAY AGAIN',()=>{reset();kills=0;menu.hidden=true;state='play';hud()}).className='go';el('button','Home',()=>home())}
 function send(){if(!room||mode!='mp'||!name)return;peers=allPeers.filter(q=>q.presence.rc===roomCode);const f=v=>+v.toFixed(3);
  room.presence({n:name,jt:joinedAt,rc:roomCode,h:isHost||isJack(),hc:hcmd,hb:hbans,uid,on:state=='play'&&!cheat.invisible,sk:skin,sz:psize,x:f(p.x/W),y:f(p.y/H),s:shots.slice(-20).map(b=>[f(b.x/W),f(b.y/H)]),k:kills,died}).catch(()=>{});
@@ -470,7 +472,7 @@ function home(msg){roomCode='';picked=false;isHost=false;hcmd=null;hbans=[];
  state='start';firing=false;shop.hidden=true;mode='solo';if(room)room.presence({n:null,on:false,s:null}).catch(()=>{});
  theme='';holding=deleting=false;
  if(!name)return welcome();
- panel('BLOCKADE FRONT');el('b','Playing as '+name);if(opOn)el('div','👑 OFFICIAL OWNER').className='owner';el('div','Level '+level()+' · '+save.gems+' gems · Best '+best);if(msg)el('b',msg);
+ panel('BLOCKADE FRONT');el('b','Playing as '+name);if(opOn)el('div','👑 OFFICIAL OWNER').className='owner';el('div','Level '+level()+' · '+gemText()+' gems · Best '+best);if(msg)el('b',msg);
  const go=m=>{if(!name)return home();
   try{localStorage.setItem('name',name)}catch(e){}
   if(m=='mp'&&!room){home('Multiplayer isn’t available here. You need to be signed in and invited to this game.');return}
@@ -544,6 +546,25 @@ if(window.claude)claude.use('room').then(r=>{if(!r)return;room=r;r.on('admin',ob
 let save={gems:0,skins:[0],bul:[0],skin:0,bcol:0,used:[]},bonus=0,lastScore=0,lastKills=0,holding=false,cheat={};
 try{Object.assign(save,JSON.parse(localStorage.getItem('save')))}catch(e){}
 skin=save.skin;bcol=save.bcol;
+/* the owner has endless gems unless they switch it off; the real gem count is kept untouched underneath */
+const endless=()=>opOn&&!save.noInf,gemText=()=>endless()?'∞':save.gems;
+function pay(cost){if(endless())return true;if(save.gems<cost)return false;save.gems-=cost;return true}
+/* buy-all button: goods are {own,id,cost}. Cheapest first, as many as the gems allow, and it asks for a second tap */
+function buyAll(what,goods,again){
+ const left=goods.filter(q=>q.cost>=0&&!q.own.includes(q.id)).sort((a,b)=>a.cost-b.cost);
+ if(!left.length){el('div','✔ You own '+what+'!');return}
+ let n=0,sum=0;for(const q of left){if(!endless()&&sum+q.cost>save.gems)break;sum+=q.cost;n++}
+ const price=endless()?'free for the owner':sum+' gems',all=left.reduce((t,q)=>t+q.cost,0);
+ const b=el('button','🛍️ Buy '+what+' · '+(endless()?'free for the owner':all+' gems'),()=>{
+  if(!n){b.textContent='Not enough gems yet';return}
+  if(!b.sure){b.sure=true;b.textContent='Tap again to buy '+(n<left.length?'the '+n+' cheapest of '+left.length:n==1?'1 item':'all '+n)+' · '+price;return}
+  for(const q of left.slice(0,n))if(pay(q.cost))q.own.push(q.id);
+  keep();beep(880,.2);again()});
+ b.className='gift';
+}
+const goods=(list,own,cost)=>list.map((q,i)=>({own,id:i,cost:cost(q),mega:q.mega})).filter(q=>!q.mega);
+const lastOf=q=>q[q.length-1],megaGoods=t=>MEGA[t].map(q=>({own:OWN[t](),id:q.id,cost:q.cost}));
+const allGoods=()=>[...goods(SKINS,save.skins,lastOf),...goods(BULLETS,save.bul,lastOf),...goods(PETS,save.pets,q=>q[1]),...Object.keys(MEGA).flatMap(megaGoods)];
 const keep=()=>{try{localStorage.setItem('save',JSON.stringify(save))}catch(e){}};
 const h1=hud,r1=reset,u1=update,d1=draw,dm1=damage,hu1=hurt;
 hud=()=>{h1();if(score>lastScore)save.gems+=score-lastScore;if(kills>lastKills)save.gems+=10*(kills-lastKills);lastScore=score;lastKills=kills;keep()};
@@ -552,7 +573,7 @@ build=()=>{if(state!='play'||mode!='solo')return;const x=Math.floor(p.x/32)*32+1
 wall.onpointerdown=e=>{wall.setPointerCapture(e.pointerId);holding=true;build()};
 wall.onlostpointercapture=()=>holding=false;
 function store(){
- panel('SHOP · '+save.gems+' gems');el('button','Back',()=>home());el('div','Earn gems by scoring points and knocking out players.');
+ panel('SHOP · '+gemText()+' gems');el('button','Back',()=>home());el('div','Earn gems by scoring points and knocking out players.');
  const row=(title,list,own,cur,set)=>{el('h3',title);list.forEach((q,i)=>{if(q.mega)return;const cost=q[q.length-1],has=own.includes(i);el('button',q[0]+(cur==i?' · equipped':has?' · equip':' · '+cost+' gems'),()=>{if(!has){if(save.gems<cost)return;save.gems-=cost;own.push(i)}set(i);keep();store()}).style.borderColor=q[1]})};
  row('Skins',SKINS,save.skins,skin,i=>save.skin=skin=i);row('Bullets',BULLETS,save.bul,bcol,i=>save.bcol=bcol=i);
 }
@@ -613,8 +634,8 @@ nextWave=()=>{nw();biome();if(mode!='solo')return;progress('wave',wave,true);
 reset=()=>{r3();biome()};
 draw=dt=>{d3(dt);if(EVENT=='xmas'){const t=performance.now()/1000;for(let i=0;i<40;i++)box((i*97+Math.sin(t+i)*20)%W,(i*53+t*(25+i%5*8))%H,1.5,'#fff')}};
 store=()=>{
- panel('SHOP · '+save.gems+' gems');el('button','Back',shopHub);
- const row=(title,list,own,cur,set)=>{el('h3',title);list.forEach((q,i)=>{if(q.mega)return;const cost=q[q.length-1],has=own.includes(i),b=el('button',q[0]+(cur==i?' · equipped':has?' · equip':cost<0?' · quest reward':' · '+cost+' gems'),()=>{if(!has){if(cost<0||save.gems<cost)return;save.gems-=cost;own.push(i)}set(i);keep();store()});b.style.borderColor=q[1];icon(title,i,b)})};
+ panel('SHOP · '+gemText()+' gems');el('button','Back',shopHub);
+ const row=(title,list,own,cur,set)=>{el('h3',title);buyAll('all '+title.toLowerCase(),goods(list,own,lastOf),store);list.forEach((q,i)=>{if(q.mega)return;const cost=q[q.length-1],has=own.includes(i),b=el('button',q[0]+(cur==i?' · equipped':has?' · equip':cost<0?' · quest reward':' · '+cost+' gems'),()=>{if(!has){if(cost<0||!pay(cost))return;own.push(i)}set(i);keep();store()});b.style.borderColor=q[1];icon(title,i,b)})};
  row('Skins',SKINS,save.skins,skin,i=>save.skin=skin=i);row('Bullets',BULLETS,save.bul,bcol,i=>save.bcol=bcol=i);
 };
 function quests(){
@@ -722,7 +743,7 @@ update=dt=>{
 draw=dt=>{d5(dt);if(state!='play'||mode!='solo')return;
  for(const o of openChests)chestModel(o,mT);if(chest)chestModel(chest,mT);
  const q=PETS[save.pet];if(q[2])petModel(pet.x,pet.y,save.pet,p.x-28-pet.x<-6)};
-function petShop(){panel('PETS · '+save.gems+' gems');el('button','Back',shopHub);PETS.forEach((q,i)=>{if(q.mega)return;const has=save.pets.includes(i),b=el('button',q[0]+(save.pet==i?' · with you':has?' · choose':' · '+q[1]+' gems'),()=>{if(!has){if(save.gems<q[1])return;save.gems-=q[1];save.pets.push(i)}save.pet=i;keep();petShop()});if(q[2])icon('Pets',i,b)})}
+function petShop(){panel('PETS · '+gemText()+' gems');el('button','Back',shopHub);buyAll('all pets',goods(PETS,save.pets,q=>q[1]),petShop);PETS.forEach((q,i)=>{if(q.mega)return;const has=save.pets.includes(i),b=el('button',q[0]+(save.pet==i?' · with you':has?' · choose':' · '+q[1]+' gems'),()=>{if(!has){if(!pay(q[1]))return;save.pets.push(i)}save.pet=i;keep();petShop()});if(q[2])icon('Pets',i,b)})}
 </script>
 <script>
 const LEVELS=[['Very easy',.55,.25,10],['Easy',.75,.5,8],['Normal',1,1,5],['Hard',1.25,1,3]];
@@ -763,8 +784,8 @@ update=dt=>{
 };
 draw=dt=>{d8(dt);if(ev&&ev.k=='freeze'&&state=='play'){g.fillStyle='rgba(120,200,255,.2)';g.fillRect(0,0,W,H)}};
 function trophies(){panel('TROPHIES');el('button','Back',()=>home());ACH.forEach((a,i)=>el('div',(save.ach.includes(i)?'🏆 ':'🔒 ')+a[0]+' · '+a[2]+' gems'))}
-function spin(msg){panel('LUCKY SPIN');if(typeof msg=='string')el('h2',msg);el('div','50 gems a spin. You have '+save.gems+'.');
- el('button','Spin!',()=>{if(save.gems<50)return spin('Not enough gems.');save.gems-=50;const r=Math.random();let m;
+function spin(msg){panel('LUCKY SPIN');if(typeof msg=='string')el('h2',msg);el('div','50 gems a spin. You have '+gemText()+'.');
+ el('button','Spin!',()=>{if(!pay(50))return spin('Not enough gems.');const r=Math.random();let m;
   if(r<.05){save.gems+=500;m='JACKPOT! +500 gems'}else if(r<.15){if(!save.skins.includes(24)){save.skins.push(24);m='Party skin!'}else{save.gems+=100;m='+100 gems'}}else if(r<.6){save.gems+=60;m='+60 gems'}else{save.gems+=20;m='+20 gems'}keep();spin(m)});
  el('button','Back',shopHub)}
 </script>
@@ -826,11 +847,12 @@ const OWN={Skins:()=>save.skins,Bullets:()=>save.bul,Pets:()=>save.pets,Guns:()=
 const using=(t,id)=>t=='Skins'?skin==id:t=='Bullets'?bcol==id:t=='Pets'?save.pet==id:t=='Guns'?save.gunM==id:false;
 function use(t,id){if(t=='Skins')save.skin=skin=id;if(t=='Bullets')save.bcol=bcol=id;if(t=='Pets')save.pet=id;if(t=='Guns')save.gunM=save.gunM==id?null:id}
 function megaPage(t,pg){
- const L=MEGA[t],max=Math.ceil(L.length/20)-1;panel(t.toUpperCase()+' · '+save.gems+' gems');el('div','Page '+(pg+1)+' of '+(max+1));el('button','Back',mega);
+ const L=MEGA[t],max=Math.ceil(L.length/20)-1;panel(t.toUpperCase()+' · '+gemText()+' gems');el('div','Page '+(pg+1)+' of '+(max+1));el('button','Back',mega);
+ buyAll('all mega '+t.toLowerCase(),megaGoods(t),()=>megaPage(t,pg));
  el('button','Next page ▶',()=>megaPage(t,pg<max?pg+1:0));el('button','◀ Last page',()=>megaPage(t,pg?pg-1:max));
- for(const q of L.slice(pg*20,pg*20+20)){const has=OWN[t]().includes(q.id),b=el('button',q.name+(using(t,q.id)?' · equipped':has?(t=='Builds'?' · in build menu':' · equip'):' · '+q.cost+' gems'),()=>{if(!has){if(save.gems<q.cost)return;save.gems-=q.cost;OWN[t]().push(q.id)}use(t,q.id);keep();megaPage(t,pg)});b.style.borderColor=q.col;if(['Skins','Bullets','Pets'].includes(t))icon(t,q.id,b)}
+ for(const q of L.slice(pg*20,pg*20+20)){const has=OWN[t]().includes(q.id),b=el('button',q.name+(using(t,q.id)?' · equipped':has?(t=='Builds'?' · in build menu':' · equip'):' · '+q.cost+' gems'),()=>{if(!has){if(!pay(q.cost))return;OWN[t]().push(q.id)}use(t,q.id);keep();megaPage(t,pg)});b.style.borderColor=q.col;if(['Skins','Bullets','Pets'].includes(t))icon(t,q.id,b)}
 }
-function mega(){panel('MEGA COLLECTION · '+TOTAL+' items');el('button','Back',shopHub);for(const t in MEGA)el('button',t+' ('+MEGA[t].length+')',()=>megaPage(t,0))}
+function mega(){panel('MEGA COLLECTION · '+TOTAL+' items');el('button','Back',shopHub);buyAll('the whole Mega Collection',Object.keys(MEGA).flatMap(megaGoods),mega);for(const t in MEGA)el('button',t+' ('+MEGA[t].length+')',()=>megaPage(t,0))}
 const r10=reset;
 reset=()=>{r10();if(mode=='solo'&&GUNS[save.gunM]){gun=GUNS[save.gunM];owned[save.gunM]=1}};
 </script>
@@ -947,7 +969,7 @@ function fishing(){
  save.caught=save.caught||0;panel('🎣 FISH AND CHILL');
  const info=el('div',''),cv=el('canvas',''),say=el('h3','Tap Cast when you like.');cv.width=300;cv.height=200;cv.style.cssText='flex:none;width:100%;height:auto;border-radius:12px';
  const x=cv.getContext('2d');let st='idle',wait=0,prev=0;
- const show=()=>info.textContent='Gems '+save.gems+' · Catches '+save.caught;show();
+ const show=()=>info.textContent='Gems '+gemText()+' · Catches '+save.caught;show();
  const b=el('button','Cast',()=>{
   if(st=='idle'){st='wait';wait=2+Math.random()*4;say.textContent='Waiting for a bite…';b.textContent='Waiting…'}
   else if(st=='bite'){let r=Math.random()*100,q=LOOT[0];for(const l of LOOT){if((r-=l[1])<0){q=l;break}}
@@ -1156,7 +1178,7 @@ function opPanel(){
  el('button','📢 Announce',()=>{if(!i.value.trim()){i.focus();return}resume();shout(i.value)});
  list('Powers',stay('God mode: '+(god?'ON':'OFF'),()=>god=!god,()=>'God mode '+(god?'ON':'OFF')),flag('One-hit kills','oneHit'),flag('Rapid fire','rapid'),flag('Super speed','speed'),flag('Endless bombs','bombs'),flag('Free building','freeWalls'),flag('Freeze monsters','freezeMonsters'),flag('Invisible','invisible'));
  list('Size',go('Giant',()=>cheat.size=2,'The owner is GIANT'),go('Normal',()=>cheat.size=1,'The owner is normal size'),go('Tiny',()=>cheat.size=.5,'The owner is tiny'));
- list('Get stuff',stay('50 hearts',()=>hp=Math.max(hp,50)),stay('+10,000 coins',()=>coins+=10000),stay('+1000 gems',()=>save.gems+=1000),stay('All skins & bullets',()=>{SKINS.forEach((q,i)=>save.skins.includes(i)||save.skins.push(i));BULLETS.forEach((q,i)=>save.bul.includes(i)||save.bul.push(i));note='All unlocked!';noteT=2}));
+ list('Get stuff',stay('50 hearts',()=>hp=Math.max(hp,50)),stay('+10,000 coins',()=>coins+=10000),stay('♾️ Infinite gems: '+(endless()?'ON':'OFF'),()=>save.noInf=!save.noInf,()=>'Infinite gems '+(endless()?'ON':'OFF')),stay('+1000 gems',()=>save.gems+=1000),stay('All skins & bullets',()=>{SKINS.forEach((q,i)=>save.skins.includes(i)||save.skins.push(i));BULLETS.forEach((q,i)=>save.bul.includes(i)||save.bul.push(i));note='All unlocked!';noteT=2}));
  list('Boom',go('☢️ Nuke everything',()=>{for(const f of [...foes])damage(f,99999);rings.push({x:W/2,y:H/2,r:Math.max(W,H),t:.35});shake=.6}),go('☄️ Meteor storm',()=>{ev={k:'meteor',t:15}}),go('🔥 Frenzy',()=>{ev={k:'frenzy',t:20}}),go('🏰 Fortress',()=>{for(let i=-2;i<3;i++)for(let j=-2;j<3;j++)if(Math.max(Math.abs(i),Math.abs(j))==2){const o=cell(),w={...BUILDS[11],x:o.x+i*32,y:o.y+j*32,t:0,max:999};if(![...walls,...pads].some(q=>same(q,w)))walls.push(w)}}));
  list('Waves',go('Skip wave',()=>skip(1)),go('Jump 5 waves',()=>skip(5)),go('Open merchant',()=>{state='shop';firing=false;keys={};openShop()}));
  list('Equip a gun',...Object.keys(GUNS).filter(k=>!GUNS[k].mega).map(k=>go(GUNS[k].name,()=>{owned[k]=1;gun=GUNS[k]},'Equipped '+GUNS[k].name)));
