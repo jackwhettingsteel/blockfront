@@ -273,7 +273,7 @@ function shotModel(x,y,a,r,i){
 function icon(kind,i,b){
  const cv=document.createElement('canvas');cv.width=cv.height=96;cv.style.cssText='flex:none;display:inline-block;vertical-align:middle;width:48px;height:48px;margin-right:12px;pointer-events:none;border-radius:8px;background:#68a84f';
  const old=[kg,mT];kg=cv.getContext('2d');mT=0;kg.scale(2,2);
- try{if(kind=='Skins')hero(24,29,i,1,false);else if(kind=='Pets')petModel(24,27,i,false);else shotModel(24,24,0,8,i)}finally{[kg,mT]=old}
+ try{if(kind=='Skins')hero(24,29,i,1,false);else if(kind=='Chests'){kg.translate(24,30);kg.scale(1.15,1.15);chestParts(0,0,chestLook(i))}else if(kind=='Pets')petModel(24,27,i,false);else shotModel(24,24,0,8,i)}finally{[kg,mT]=old}
  b.prepend(cv);return b;
 }
 let ground=['#5d9b47','#68a84f'];
@@ -463,7 +463,7 @@ function welcome(change){
  i.onkeydown=e=>{if(e.key=='Enter')ok()};
  el('button',change?'Save':'START',ok).className='go';if(change)el('button','Back',()=>home());
 }
-function shopHub(){panel('SHOP · '+gemText()+' gems');el('button','Back',()=>home());buyAll('everything in the shop',allGoods(),shopHub);el('button','👕 Skins & bullets',()=>store());el('button','🐶 Pets',()=>petShop());el('button','🌟 Mega Collection',()=>mega());el('button','🎡 Lucky spin',()=>spin());el('button','🎟️ Redeem a code',()=>codes())}
+function shopHub(){panel('SHOP · '+gemText()+' gems');el('button','Back',()=>home());buyAll('everything in the shop',allGoods(),shopHub);el('button','👕 Skins & bullets',()=>store());el('button','🧰 Chest skins',()=>chestShop());el('button','🐶 Pets',()=>petShop());el('button','🌟 Mega Collection',()=>mega());el('button','🎡 Lucky spin',()=>spin());el('button','🎟️ Redeem a code',()=>codes())}
 function overPanel(){panel('GAME OVER');el('div','Score '+score+' · Wave '+wave+' · Best '+best);el('button','PLAY AGAIN',()=>{reset();kills=0;menu.hidden=true;state='play';hud()}).className='go';el('button','Home',()=>home())}
 function send(){if(!room||mode!='mp'||!name)return;peers=allPeers.filter(q=>q.presence.rc===roomCode);const f=v=>+v.toFixed(3);
  room.presence({n:name,jt:joinedAt,rc:roomCode,h:isHost||isJack(),hc:hcmd,hb:hbans,uid,on:state=='play'&&!cheat.invisible,sk:skin,sz:psize,x:f(p.x/W),y:f(p.y/H),s:shots.slice(-20).map(b=>[f(b.x/W),f(b.y/H)]),k:kills,died}).catch(()=>{});
@@ -478,6 +478,7 @@ function askCode(then){
 }
 /* UPDATE LOG: every time the game is edited, add one line at the TOP: [date, what changed]. Keep it short, plain and free of names. */
 const UPDATES=[
+ ['30 Dec 2026','🧰 Chest skins now change how the treasure chests you find look. Any you bought still count, and old chest costumes stay in your skins'],
  ['30 Dec 2026','🧰 Chest skins now have their own category in the skins shop'],
  ['30 Dec 2026','🍪 Royal Cookie skin and choc-chip cookie bullets for the owner'],
  ['30 Dec 2026','♟️ 17 new skins: more treasure chests, every chess piece, and a golden fish, trophy, prize wheel and more'],
@@ -577,7 +578,7 @@ if(window.claude)claude.use('user').then(async u=>{owner=(await u?.isOwner())??f
 if(window.claude)claude.use('room').then(r=>{if(!r)return;room=r;r.on('admin',obey);r.onPeers(ch=>allPeers=ch.peers,()=>{room=null;if(mode=='mp')home('Lost the connection.')})});
 </script>
 <script>
-let save={gems:0,skins:[0],bul:[0],skin:0,bcol:0,used:[]},bonus=0,lastScore=0,lastKills=0,holding=false,cheat={};
+let save={gems:0,skins:[0],bul:[0],skin:0,bcol:0,used:[],chestSkin:0},bonus=0,lastScore=0,lastKills=0,holding=false,cheat={};
 try{Object.assign(save,JSON.parse(localStorage.getItem('save')))}catch(e){}
 skin=save.skin;bcol=save.bcol;
 /* the owner has endless gems unless they switch it off; the real gem count is kept untouched underneath */
@@ -671,20 +672,21 @@ draw=dt=>{d3(dt);if(EVENT=='xmas'){const t=performance.now()/1000;for(let i=0;i<
 function shopItem(title,q,i,own,cur,set,again){
  const cost=lastOf(q),vip=ownerOnly(q),has=vip?opOn:own.includes(i),b=el('button',(vip?'👑 ':'')+q[0]+(vip&&!opOn?' · owner only':cur==i?' · equipped':has?' · equip':cost<0?' · quest reward':' · '+cost+' gems'),()=>{if(!has){if(cost<0||!pay(cost))return;own.push(i)}set(i);keep();again()});b.style.borderColor=q[1];icon(title,i,b);
 }
-/* chest skins have their own page: any skin whose name ends in Chest joins it */
+/* chest skins dress up the treasure chests found in the game, not the player: any skin whose name ends in Chest is one, and save.chestSkin is the one in use (0 is classic).
+   They used to be costumes, so save.suits lists the ones a player already had: those can still be worn too */
 const isChest=q=>!q.mega&&/ Chest$/.test(q[0]),chestSkins=()=>SKINS.map((q,i)=>[q,i]).filter(e=>isChest(e[0])),wearSkin=i=>save.skin=skin=i;
 store=()=>{
  panel('SHOP · '+gemText()+' gems');el('button','Back',shopHub);
- const row=(title,list,own,cur,set)=>{el('h3',title);buyAll('all '+title.toLowerCase(),goods(list,own,lastOf),store);
-  if(list==SKINS){const L=chestSkins(),on=L.find(e=>e[1]==skin),n=L.filter(e=>own.includes(e[1])).length,b=el('button','🧰 Chest skins · '+L.length+(on?' · equipped':n?' · you own '+n:'')+' ▶',chestShop);b.style.borderColor='#ffcf33';icon(title,(on||L[0])[1],b)}
-  const all=list.map((q,i)=>[q,i]).filter(e=>!e[0].mega&&!(list==SKINS&&isChest(e[0])));(opOn?[...all.filter(e=>ownerOnly(e[0])),...all.filter(e=>!ownerOnly(e[0]))]:all).forEach(([q,i])=>shopItem(title,q,i,own,cur,set,store))};
+ const row=(title,list,own,cur,set)=>{el('h3',title);buyAll('all '+title.toLowerCase(),goods(list,own,lastOf).filter(q=>list!=SKINS||!isChest(SKINS[q.id])),store);
+  const all=list.map((q,i)=>list==SKINS&&isChest(q)?[[q[0]+' costume',...q.slice(1)],i,!save.suits.includes(i)]:[q,i]).filter(e=>!e[0].mega&&!e[2]);(opOn?[...all.filter(e=>ownerOnly(e[0])),...all.filter(e=>!ownerOnly(e[0]))]:all).forEach(([q,i])=>shopItem(title,q,i,own,cur,set,store))};
  row('Skins',SKINS,save.skins,skin,wearSkin);row('Bullets',BULLETS,save.bul,bcol,i=>save.bcol=bcol=i);
 };
 function chestShop(){
- const L=chestSkins(),again=()=>{const y=menu.scrollTop;chestShop();menu.scrollTop=y};
- panel('CHEST SKINS · '+gemText()+' gems');el('button','Back',()=>store());
+ const L=chestSkins(),again=()=>{const y=menu.scrollTop;chestShop();menu.scrollTop=y},set=i=>save.chestSkin=i;
+ panel('CHEST SKINS · '+gemText()+' gems');el('button','Back',shopHub);el('div','Change how the treasure chests you find in the game look. Glowing chests still have the best loot!');
  buyAll('all chest skins',L.map(([q,i])=>({own:save.skins,id:i,cost:lastOf(q)})),again);
- for(const [q,i] of L)shopItem('Skins',q,i,save.skins,skin,wearSkin,again);
+ shopItem('Chests',['Classic chests','#a8703a',0],0,[0],save.chestSkin,set,again);
+ for(const [q,i] of L)shopItem('Chests',q,i,save.skins,save.chestSkin,set,again);
 }
 function quests(){
  panel('QUESTS');el('button','Back',()=>home());
@@ -742,21 +744,37 @@ save.pet=save.pet||0;save.pets=save.pets||[0];save.xp=save.xp||0;
 let perks={},pet={x:0,y:0,t:1},chest=null,chestT=15,regen=15;
 /* treasure chests: wood, gold and crystal. chestParts is drawn around 0,0 with the lid lifted by open (0 to 1) */
 const CHESTS=[{name:'Wooden chest',odds:62,wood:'#8a5a2c',dark:'#6b4120',lid:'#a8703a',band:'#8d949e',gem:'#ffcf33'},{name:'Golden chest',odds:28,wood:'#b3122b',dark:'#8a0c20',lid:'#d3203a',band:'#ffcf33',gem:'#fff3a0',glow:'255,214,60'},{name:'Crystal chest',odds:10,wood:'#5b3fc4',dark:'#432b99',lid:'#7a5cf0',band:'#a6fffb',gem:'#ff4df0',glow:'150,240,255'}];
-function chestParts(k,open=0){
- const q=CHESTS[k],up=open*9;
+function chestParts(k,open=0,look){
+ const q=look||CHESTS[k],up=open*9;
  kr(-15,-1,30,15,'#24140a');kr(-14,0,28,13,q.wood);krs(q.dark,[-14,4,28,1.5],[-14,8.5,28,1.5],[-14,11,28,2]);
  if(open>.05){kr(-15,-2-up,30,up+3,'#1a0d06');kr(-12,-up*.6,24,up*.6+1,'#ffb300');krs('#ffe680',[-10,-up*.75,5,3],[-2,-up*.9,5,3],[6,-up*.7,4,3]);krs(q.gem,[-6,-up*.95,3,3],[3,-up,3,3])}
  const y=-11-up*.7,h=11-open*4;kr(-15,y-1,30,h+1,'#24140a');kr(-14,y,28,h,q.lid);kr(-14,y,28,2.5,'rgba(255,255,255,.35)');kr(-14,y+h-2.5,28,1.5,q.dark);
  for(const x of [-14,-2,10]){kr(x,y,4,h,q.band);if(x!=-2)kr(x,0,4,13,q.band)}
  krs('rgba(0,0,0,.35)',[-13,2,2,2],[11,2,2,2],[-13,9,2,2],[11,9,2,2]);kr(-14,-1,28,2,q.band);
  kr(-4,-3,8,8,'#24140a');kr(-3,-2,6,6,q.gem);krs('#24140a',[-1,-1,2,2],[-.5,1,1,2]);
+ if(q.more){kg.save();kg.lineWidth=1;kg.lineJoin='round';kg.strokeStyle='rgba(0,0,0,.55)';if(q.low)q.low();kg.translate(0,y);q.more();kg.restore()}
 }
+/* one look per chest skin. low is drawn on the box; more is drawn on the lid, where 0 is the top of the lid, and lifts with it */
+const CHEST_LOOKS={
+ 'Treasure Chest':{wood:'#8a5a2c',dark:'#6b4120',lid:'#a8703a',band:GOLD,gem:'#e0115f',low(){krs(GOLD,[-13,10,6,3],[-10,8,4,2],[6,10,7,3],[8,8,4,2]);krs('#35d0ff',[-7,10,2.5,2.5],[5,9,2.5,2.5])},more(){kc(GOLD,-7,-1,3);kc(GOLD,7,-1,3);kc(GOLD,-2.5,-2,3);kc(GOLD,3,-2.5,3);kp('#e0115f',-3,-6,0,-9,3,-6,0,-3)}},
+ 'Golden Chest':{wood:'#e0a81c',dark:'#a8740c',lid:'#ffd84a',band:'#fff3a0',gem:'#e0115f',more(){kCrown(0);krs('#fff',[-9,3,1.5,4],[7,4,1.5,3])}},
+ 'Crystal Chest':{wood:'#3fb8d8',dark:'#1f7f9f',lid:'#8ff0ff',band:'#ffffff',gem:'#ff4df0',more(){kp('#ff4df0',-11,0,-8,-8,-5,0);kp('#d9ffff',-5,0,0,-12,5,0);kp('#ff4df0',5,0,8,-8,11,0)}},
+ 'Ice Chest':{wood:'#6fc4ea',dark:'#3f8fc0',lid:'#c8f0ff',band:'#e8fbff',gem:'#2f7fd0',low(){krs('#fff',[-13,1,2,5],[-8,1,2,3],[6,1,2,4],[11,1,2,6])},more(){krs('#fff',[-16,-3,32,5],[-13,2,4,3],[-6,2,3,2],[7,2,5,3]);krs('#cfeefc',[-10,-1,4,1.5],[4,-2,5,1.5])}},
+ 'Pirate Chest':{wood:'#3a2a20',dark:'#1d1410',lid:'#5a4030',band:'#8d949e',gem:'#ff4d4d',low(){krs(GOLD,[-12,10,5,3],[-9,8,3,2],[7,10,5,3])},more(){kr(-13,-3,26,4,'#16161c');kr(-8,-10,16,8,'#16161c');kr(-13,-3,26,1,GOLD);kr(-3,-9,6,4,'#fff');kr(-2,-5,4,1.5,'#fff');krs('#111',[-2,-8,1.5,1.5],[.7,-8,1.5,1.5])}},
+ 'Mimic Chest':{wood:'#8a5a2c',dark:'#6b4120',lid:'#a8703a',band:'#8d949e',gem:'#ff5f7f',low(){for(let i=0;i<7;i++)kr(-13+i*4,0,2.5,3.5,'#fff');kr(-3,0,6,9,'#ff5f7f');kr(-.5,1,1,7,'#c0324f')},more(){krs('#ffe14d',[-9,1,6,6],[3,1,6,6]);krs('#111',[-6.5,2,2,4],[5,2,2,4])}},
+ 'Lava Chest':{wood:'#3a1208',dark:'#1f0803',lid:'#5a1c0a',band:'#ff6a00',gem:'#ffe14d',low(){krs('#ffb300',[-8,3,1.5,5],[-7,7,4,1.5],[6,2,1.5,6],[3.5,9,4,1.5])},more(){const w=calm?0:Math.sin(mT*8)*1.5;kp('#ff6a00',-11,0,-7,-7-w,-3,0);kp('#ffe14d',-4,0,0,-11+w,4,0);kp('#ff6a00',3,0,7,-7-w,11,0)}},
+ 'Candy Chest':{wood:'#ff8ac8',dark:'#ff5fae',lid:'#ffb8e0',band:'#ffffff',gem:'#7dff6a',low(){krs('#e0203a',[-14,2,4,2.5],[-14,7,4,2.5],[10,2,4,2.5],[10,7,4,2.5])},more(){krs('#e0203a',[-14,2,4,2.5],[10,2,4,2.5]);kc('#35d0ff',-8,-2,3);kc('#ffe14d',8,-2,3);kr(-.8,-4,1.6,5,'#fff');kc('#e0203a',0,-7,4.5);kc('#fff',0,-7,2.6,false);kc('#e0203a',0,-7,1.2,false)}},
+ 'Jungle Chest':{wood:'#5a6b2a',dark:'#3f5a1c',lid:'#6f8436',band:'#c98a4b',gem:'#ffe14d',low(){krs('#3f9a38',[-9,1,2,8],[7,1,2,6]);krs('#6fd05a',[-11,4,3,2],[-7,7,3,2],[9,3,3,2])},more(){krs('#3f9a38',[-15,-2,30,4],[-13,2,3,6],[6,2,2,5]);krs('#6fd05a',[-10,-3,5,3],[5,-3,5,3],[-15,4,3,2]);krs('#ff5f9c',[-2.5,-6,5,6],[-4,-4.5,8,3]);kr(-1,-4,2,2,'#ffe14d')}},
+ 'Galaxy Chest':{wood:'#1b1446',dark:'#0f0a2c',lid:'#2c2068',band:'#a24dff',gem:'#6fe8ff',low(){krs('#fff',[-8,3,1.5,1.5],[6,7,1.5,1.5],[-6,9,1,1],[7,2,1,1])},more(){krs('#fff',[-8,3,1.5,1.5],[5,2,1.5,1.5],[-5,6,1,1]);kp('#ffe14d',0,-11,1.6,-7,5.5,-6.5,2.4,-4,3.5,0,0,-2.2,-3.5,0,-2.4,-4,-5.5,-6.5,-1.6,-7);for(let i=0;i<4;i++){const a=(calm?0:mT*1.6)+i*1.571;kc(['#ffe14d','#6fe8ff','#ff4df0','#7dff6a'][i],Math.cos(a)*18,8+Math.sin(a)*12,1.8,false)}}},
+ 'Present Chest':{wood:'#1f8a3b',dark:'#17692c',lid:'#2aa64a',band:'#e0203a',gem:'#ffffff',low(){krs('#fff',[-8,3,2,2],[6,3,2,2],[-6,8,2,2],[5,8,2,2])},more(){kp('#e0203a',0,-1,-9,-8,-10,0);kp('#e0203a',0,-1,9,-8,10,0);kr(-2,-4,4,4,'#ff5a6e');krs('#fff',[-8,4,2,2],[6,4,2,2])}}
+};
+const chestLook=(i=save.chestSkin)=>i&&SKINS[i]?CHEST_LOOKS[SKINS[i][0]]:undefined;
 function chestModel(o,t){
  const q=CHESTS[o.k],open=o.open?Math.min(1,o.open*5):0,z=Math.min(1,(o.age||0)*4),hop=o.open||calm?0:Math.abs(Math.sin(t*2.4))*2*(Math.sin(t*1.2)>0?1:0);
  g.save();g.translate(o.x,o.y);if(o.open>.7)g.globalAlpha=Math.max(0,(1.1-o.open)/.4);g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(0,13,17,4.5,0,0,7);g.fill();
  if(q.glow){const r=g.createRadialGradient(0,0,4,0,0,34);r.addColorStop(0,'rgba('+q.glow+',.6)');r.addColorStop(1,'rgba('+q.glow+',0)');g.fillStyle=r;g.fillRect(-34,-34,68,68)}
  if(open){g.fillStyle='rgba(255,240,150,.35)';g.beginPath();g.moveTo(-11,-4);g.lineTo(-24,-46);g.lineTo(24,-46);g.lineTo(11,-4);g.fill()}
- g.translate(0,-hop);g.scale(z,z);chestParts(o.k,open);
+ g.translate(0,-hop);g.scale(z,z);chestParts(o.k,open,chestLook());
  if(!open){const w=(t*.7)%2;if(w<1)kr(-13+w*24,-10,2,8,'rgba(255,255,255,.6)');if(q.glow)for(let i=0;i<3;i++){const n=(t*.8+i/3)%1;kr([-15,12,1][i],-6-n*18,2.5,2.5,i%2?q.gem:'#fff')}}
  g.restore();
 }
@@ -921,7 +939,7 @@ jelly:mob2(12,2,72,'#ff8ad0',2),pincer:mob2(16,6,58,'#e2492f',5),puffer:mob2(13,
 Object.assign(LOOKS,{
  spider(){for(const s of [-1,1])for(let i=0;i<4;i++){const w=Math.sin(mT*14+i*1.7+s)*.12;U(s*(1.05+w*.4),-.35+i*.35,.32,.07,'#1c1226');U(s*1.35,-.2+i*.35+w,.07,.2,'#1c1226')}U(-.45,.05,.72,.7,'rgba(0,0,0,.5)');U(-.45,.05,.64,.62,mF.col);U(-.45,-.1,.12,.3,'#ff4d4d');U(-.45,.05,.28,.1,'#ff4d4d');U(.5,.15,.48,.46,'#54406b');for(const [x,y,z] of [[.3,-.02,.13],[.72,-.02,.13],[.42,-.26,.08],[.66,-.26,.08]]){U(x,y,z,z,'#fff');U(x+.04,y+.02,z*.5,z*.5,'#c0162c')}U(.36,.56,.07,.14,'#fff');U(.68,.56,.07,.14,'#fff')},
  cactus(){mLegs('#7a4a22');U(-1.12,.1,.28,.16,mF.col);U(-1.28,-.22,.14,.34,mF.col);U(1.12,-.05,.28,.16,mF.col);U(1.28,-.38,.14,.34,mF.col);mBody(mF.col,.8,1);for(const x of [-.5,0,.5])U(x,.1,.05,.85,'#2c7034');for(const [x,y] of [[-.75,-.6],[.78,-.65],[-.78,.5],[.75,.55],[-.2,.75],[.25,-.85]])U(x,y,.1,.04,'#f4ffd8');U(0,-1.12,.3,.14,'#ff5f92');U(0,-1.25,.12,.12,'#ffd23f');mEyes(-.25,.18);mBrow(-.52,'#173d1c');U(.08,.3,.3,.13,'#173d1c')},
- mimic(){kWhite=mWhite;g.save();g.scale(1/14,1/14);const j=mF.awake?.35+Math.abs(Math.sin(mT*9))*.65:0;chestParts(0,j);g.restore();kWhite=false;if(mF.awake){U(0,-.12-j*.35,.95,.1+j*.32,'#3a0710');U(.35,.12,.3,.13,'#ff5f7f');for(let i=0;i<6;i++){U(-.8+i*.32,-.36-j*.6,.09,.13,'#fff');U(-.64+i*.32,.02,.09,.12,'#fff')}for(const x of [-.4,.45]){U(x,-.95-j*.75,.22,.22,'#ffe14d');U(x+.06,-.92-j*.75,.08,.15,'#111')}}else if(Math.sin(mT*1.5+mF.ph)>.75){U(-.3,-.05,.14,.06,'#ffe14d');U(.45,-.05,.14,.06,'#ffe14d')}},
+ mimic(){kWhite=mWhite;g.save();g.scale(1/14,1/14);const j=mF.awake?.35+Math.abs(Math.sin(mT*9))*.65:0;/* a sleeping mimic copies the chest skin */chestParts(0,j,mF.awake?undefined:chestLook());g.restore();kWhite=false;if(mF.awake){U(0,-.12-j*.35,.95,.1+j*.32,'#3a0710');U(.35,.12,.3,.13,'#ff5f7f');for(let i=0;i<6;i++){U(-.8+i*.32,-.36-j*.6,.09,.13,'#fff');U(-.64+i*.32,.02,.09,.12,'#fff')}for(const x of [-.4,.45]){U(x,-.95-j*.75,.22,.22,'#ffe14d');U(x+.06,-.92-j*.75,.08,.15,'#111')}}else if(Math.sin(mT*1.5+mF.ph)>.75){U(-.3,-.05,.14,.06,'#ffe14d');U(.45,-.05,.14,.06,'#ffe14d')}},
  mage(){const b=Math.sin(mT*5+mF.ph);U(1.15,.2,.06,.85,'#6b4524');U(1.15,-.75,.2,.2,b>0?'#6fe8ff':'#d9ffff');mBody(mF.col,.85,.9,.1);U(0,.95,.95,.12,'#ffd23f');U(.08,-.2,.6,.38,'#120a26');mEyes(-.2,.14,'#6fe8ff','',.28);U(0,-.68,1.1,.13,'#36207a');U(-.05,-.95,.62,.2,mF.col);U(-.15,-1.28,.4,.2,mF.col);U(-.35,-1.55,.24,.14,mF.col);U(0,-.86,.62,.07,'#ffd23f');U(.1,-1.1,.09,.09,'#ffd23f')},
  mummy(){mLegs('#c9bb90');mArms(mF.col,.45);mBody(mF.up?'#c4d6b0':mF.col);for(const [x,y,w] of [[-.2,-.7,.7],[.15,.15,.75],[-.1,.45,.8],[.2,.75,.7]])U(x,y,w,.05,'#a89a70');U(.08,-.25,.78,.24,'#2b2418');mEyes(-.25,.15,mF.up?'#7dff6a':'#ffe14d','#111');const w=Math.sin(mT*6)*.1;U(-1.15,-.4+w,.3,.07,mF.col);U(-1.4,-.3-w,.12,.07,mF.col)},
  scorpion(){for(const x of [-.6,-.15,.3])U(x,.85+mStep*.1*(x<0?1:-1),.09,.25,'#7a3416');U(-1.05,.15,.25,.2,mF.col);U(-1.3,-.35,.18,.4,mF.col);U(-1.1,-.9,.28,.18,mF.col);U(-.72,-.88+Math.sin(mT*7)*.08,.16,.16,'#ffe14d');U(0,.3,.95,.5,'rgba(0,0,0,.55)');U(0,.3,.87,.42,mF.col);for(const x of [-.5,-.1])U(x,.3,.05,.42,'#8a3c1a');U(1.05,-.02,.28,.12,mF.col);U(1.35,-.15+mStep*.05,.2,.22,mF.col);U(1.45,-.15,.12,.05,'#3a1608');mEyes(.12,.14,'#fff','#111',.24)},
@@ -1391,6 +1409,7 @@ draw=dt=>{crownDraw(dt);if(opOn&&state=='play')label('👑',p.x,p.y-20*psize,14)
    const w=Math.min(W-12,g.measureText(t).width+24),y=100+i*36;g.fillStyle='rgba(29,36,24,.9)';g.fillRect((W-w)/2,y-15,w,30);g.strokeStyle='#ffd23f';g.lineWidth=2;g.strokeRect((W-w)/2,y-15,w,30);g.fillStyle='#ffd23f';g.fillText(t,W/2,y,W-24);g.restore();q.left-=dt});
   shouts=shouts.filter(q=>q.left>0)}};
 const shoutReset=reset;reset=()=>{shoutReset();shouts=[]};
+if(!save.suits){save.suits=save.skins.filter(i=>SKINS[i]&&isChest(SKINS[i]));keep()}
 home();requestAnimationFrame(loop);
 </script>
 </body></html>
