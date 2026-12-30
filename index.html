@@ -470,6 +470,25 @@ function askCode(then){
  el('button','Join room',()=>{const v=i.value.trim();if(/^\d{4}$/.test(v)){roomCode=v;then()}else{i.value='';i.placeholder='Type 4 numbers'}});
  el('button','Back',()=>home());
 }
+/* UPDATE LOG: every time the game is edited, add one line at the TOP: [date, what changed]. Keep it short, plain and free of names. */
+const UPDATES=[
+ ['30 Dec 2026','📰 Added this update log'],
+ ['30 Dec 2026','🍕 Food skins and treasure chest skins'],
+ ['30 Dec 2026','🛍️ Buy-all buttons in every shop'],
+ ['27 Dec 2026','🧰 Treasure chests, plus new monsters, bosses, modes, skins, pets, bullets, guns and builds'],
+ ['27 Dec 2026','👕 Every skin, pet and bullet got its own look, with pictures in the shop'],
+ ['27 Dec 2026','🏰 The game got a new name: Blockade Front'],
+ ['27 Dec 2026','👋 Pick your own username'],
+ ['27 Dec 2026','🕹️ A brighter joystick'],
+ ['27 Dec 2026','♟️ Chess against the computer, with special moves for each piece'],
+ ['27 Dec 2026','🍎 Food pickups that heal you'],
+ ['27 Dec 2026','💡 Suggest an edit']];
+let logSeen=0;try{logSeen=+localStorage.getItem('logSeen')||0}catch(e){}
+function updateLog(){
+ logSeen=UPDATES.length;try{localStorage.setItem('logSeen',logSeen)}catch(e){}
+ panel('UPDATE LOG');el('button','Back',()=>home());let day='';
+ for(const [d,t] of UPDATES){if(d!=day)el('h3',day=d);el('div',t)}
+}
 function home(msg){roomCode='';picked=false;isHost=false;hcmd=null;hbans=[];
  state='start';firing=false;shop.hidden=true;mode='solo';if(room)room.presence({n:null,on:false,s:null}).catch(()=>{});
  theme='';holding=deleting=false;
@@ -484,6 +503,7 @@ function home(msg){roomCode='';picked=false;isHost=false;hcmd=null;hbans=[];
  el('button','PLAY',()=>go('solo')).className='go';
  if(save.day!=new Date().toDateString())el('button','🎁 Daily gift',()=>daily()).className='gift';
  pair(['🧟 More modes',()=>modes()],['🛒 Shop',()=>shopHub()],['📜 Quests'+(EVENT=='xmas'?' 🎄':''),()=>quests()],['🏆 Trophies',()=>trophies()],['♟️ Chess',()=>chess()],['🎣 Fishing',()=>fishing()],['⚙️ Settings',()=>settings(()=>home())]);
+ const fresh=logSeen<UPDATES.length;el('button','📰 Update log'+(fresh?' · NEW!':''),()=>updateLog()).className=fresh?'gift':'';
  el('button','💡 Suggest an edit',()=>suggest());
 }
 function pause(){
