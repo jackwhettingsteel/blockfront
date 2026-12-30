@@ -333,7 +333,7 @@ const LOOKS={
  lich(){const y=Math.sin(mT*2.5)*.06;U(1.25,0,.07,1.1,'#6b4a2f');U(1.25,-1.2,.2,.2,'hsl(150,90%,'+(55+15*Math.sin(mT*7))+'%)');mBody(mF.col,.92,.95,y);U(0,y-1.1,.55,.18,mF.col);U(.05,y-.35,.66,.42,'#140a22');U(.08,y-.3,.42,.32,'#e8e2d0');U(-.1,y-.35,.12,.13,'#3dffa0');U(.3,y-.35,.12,.13,'#3dffa0');mTeeth(y-.07,4,.25,'#140a22');U(0,y+.45,.1,.4,'#ffcf33');mSides('#46206b',.25,.4)}
 };
 function monster(f,t){
- const r=f.r,flying=['bat','ptero','parrot','mothership','ghost','jelly'].includes(f.type);
+ const r=f.r,flying=['bat','ptero','parrot','mothership','ghost','jelly','queenbee','watcher','storm'].includes(f.type);
  mF=f;mT=t;mStep=Math.sin(t*(4+f.v*.09)+f.ph);mWhite=f.flash>0;
  g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(f.x,f.y+r*(flying?1.5:1.12),r*.95,r*.3,0,0,7);g.fill();
  g.save();g.translate(f.x,f.y-(flying?0:Math.abs(mStep)*r*.06));
@@ -478,6 +478,7 @@ function askCode(then){
 }
 /* UPDATE LOG: every time the game is edited, add one line at the TOP: [date, what changed]. Keep it short, plain and free of names. */
 const UPDATES=[
+ ['30 Dec 2026','👹 15 new bosses with their own attacks, from King Slime to the Void Titan. Boss rush has them all'],
  ['30 Dec 2026','🛸 Drones, puppies, UFOs and all the other pets now have 10 versions each, from Tiny to Legendary. Find them in the Mega Collection'],
  ['30 Dec 2026','🌟 Golden, Cosmic and Legendary pets are stronger and glow. Tap anything in the Mega Collection to see its versions'],
  ['30 Dec 2026','📰 Added this update log'],
@@ -1028,6 +1029,73 @@ update=dt=>{
    if(f.type=='kraken'){f.sp=3;for(let i=0;i<10;i++)shootAt(f,f.age+i*Math.PI/5,140);if(foes.length<20)queue.push('jelly')}}}
  packUpdate(dt);
 };
+</script>
+<script>
+/* boss pack: [name, radius, health, speed, colour, points]. Weakest first; the normal game meets them in this order. */
+const NEWBOSS={slimeking:['KING SLIME',36,90,40,'#5fd040',60],queenbee:['QUEEN BEE',32,100,55,'#ffc928',65],pumpkin:['PUMPKIN KING',36,110,34,'#f07b1a',70],icequeen:['ICE QUEEN',33,120,38,'#8fdcff',75],minotaur:['MINOTAUR',38,130,34,'#7a4a2a',80],
+spiderqueen:['SPIDER QUEEN',38,130,42,'#5a1f5e',80],jester:['EVIL JESTER',33,140,46,'#8a3cff',85],medusa:['MEDUSA',35,140,36,'#3f9a58',90],watcher:['ALL-SEEING EYE',38,150,36,'#f4f0e6',95],storm:['THUNDER CLOUD',40,150,42,'#5b6a80',95],
+chestking:['KING MIMIC',38,160,48,'#8a5a2c',100],lavagolem:['LAVA GOLEM',42,190,26,'#4a2a24',110],darkknight:['BLACK KNIGHT',37,180,40,'#2a2c38',120],hydra:['HYDRA',44,210,30,'#2f8f7a',140],voidtitan:['VOID TITAN',46,280,28,'#1c1038',200]};
+for(const k in NEWBOSS){const [label,...q]=NEWBOSS[k];T[k]=mob2(...q);BOSSES[k]=label}
+Object.assign(LOOKS,{
+ slimeking(){const q=mStep*.08;U(0,.15+q,1.08+q,.88-q,'rgba(30,90,10,.6)');U(0,.15+q,1+q,.8-q,'rgba(95,208,64,.9)');for(const [x,y] of [[-.6,.5],[.65,.6],[-.1,.75]])U(x,y+q,.1,.1,'rgba(255,255,255,.35)');U(-.6,-.35+q,.2,.12,'rgba(255,255,255,.75)');mCrown(-.8+q);mEyes(-.05+q,.2);mBrow(-.35+q,'#1f5c0e');U(.08,.45+q,.5,.16,'#1f5c0e');mTeeth(.36+q,4,.4)},
+ queenbee(){mWings('rgba(225,245,255,.85)',1,-.5);U(-1.15,.35,.22,.1,'#1b1b1f');mBody(mF.col,.95,.8,.05);for(const x of [-.7,-.25])U(x,.05,.13,.8,'#1b1b1f');mCrown(-.95);mEyes(-.2,.2,'#fff','#c0162c',.3);mBrow(-.5);U(.35,.3,.28,.08,'#4a1f05')},
+ pumpkin(){mLegs('#2c5a22');U(0,-1.12,.12,.24,'#3f7a2a');U(.25,-1.2,.22,.08,'#5fa83c');mBody(mF.col,1,.88);for(const x of [-.6,-.2,.25,.65])U(x,0,.04,.85,'#b8560c');const c=Math.sin(mT*9)>0?'#ffe14d':'#ffb52e';for(const x of [-.32,.48]){U(x,-.2,.24,.12,c);U(x,-.36,.12,.08,c)}U(.08,.4,.62,.18,c);for(const x of [-.3,.12,.5])U(x,.3,.09,.09,mF.col)},
+ icequeen(){for(const x of [-.8,-.4,0,.4,.8])U(x,-1.15-(x?0:.2),.1,.32,'#d9f6ff');U(1.25,.05,.06,1,'#e8fbff');U(1.25,-1,.2,.2,'#4ab0ff');U(0,.55,.98,.55,'#4a90d8');mBody(mF.col,.85,.85);U(0,-.8,.88,.14,'#fff');U(.08,-.2,.62,.36,'#e8f4ff');mEyes(-.25,.15,'#2f7fd0','#fff',.3);U(.1,.05,.2,.05,'#7a4ab0');for(const x of [-.5,0,.5])U(x,.6,.08,.08,'#fff')},
+ minotaur(){mLegs('#2c160a');mSides('#8f5a34',.3,.55);mBody();for(const s of [-1,1]){U(s*1.05,-.8,.28,.13,'#f4ecd0');U(s*1.28,-1.08,.1,.24,'#f4ecd0')}mEyes(-.4,.17,mF.rage?'#ff2222':'#ffe14d');mBrow(-.65);U(.2,.2,.5,.3,'#c99a70');U(0,.15,.08,.08,'#2c160a');U(.42,.15,.08,.08,'#2c160a');U(.2,.38,.14,.05,'#ffcf33');U(0,.78,.95,.14,'#c0162c')},
+ spiderqueen(){for(const s of [-1,1])for(let i=0;i<4;i++){const w=Math.sin(mT*10+i*1.7+s)*.1;U(s*1.1,-.35+i*.35+w,.36,.07,'#2a0c2c');U(s*1.42,-.15+i*.35+w,.07,.24,'#2a0c2c')}mBody(mF.col,.85,.85);U(-.35,-.1,.3,.12,'#ff4d6d');U(-.35,.2,.3,.12,'#ff4d6d');U(-.35,.05,.1,.2,'#ff4d6d');mCrown(-1);for(const [x,y,z] of [[.15,-.25,.17],[.6,-.25,.17],[.05,-.58,.1],[.38,-.6,.1],[.7,-.58,.1]]){U(x,y,z,z,'#fff');U(x+.04,y+.03,z*.5,z*.5,'#c0162c')}U(.2,.45,.09,.2,'#fff');U(.58,.45,.09,.2,'#fff')},
+ jester(){mLegs('#ffe14d');for(const [x,c] of [[-.85,'#ff2e6a'],[0,'#ffe14d'],[.85,'#35b8f0']]){const y=-1.15-(x?0:.25)+Math.sin(mT*6+x)*.06;U(x*.7,-.95,.3,.22,c);U(x,y,.18,.2,c);U(x*1.1,y-.22,.1,.1,'#fff36b')}U(-.5,0,.5,1,'#ff2e6a');U(.5,0,.5,1,mF.col);U(.05,-.15,.72,.52,'#fff');mEyes(-.3,.17,'#111','#ff2222');U(.08,-.05,.12,.12,'#ff2020');U(.08,.22,.5,.09,'#c0162c');U(-.42,.12,.08,.1,'#c0162c');U(.58,.12,.08,.1,'#c0162c');for(const x of [-.4,0,.4])U(x,.7,.12,.12,'#ffe14d')},
+ medusa(){for(let i=0;i<6;i++){const x=-.9+i*.36,w=Math.sin(mT*5+i*1.4)*.1;U(x+w,-1.1,.1,.32,'#6fd06a');U(x+w+.05,-1.42,.15,.1,'#8fe88a');U(x+w+.12,-1.44,.04,.04,'#c0162c')}for(let i=0;i<3;i++)U(-.4-i*.4,.95+Math.sin(mT*4+i)*.05,.3,.16,'#2c7040');mBody();U(.06,-.2,.7,.45,'#a8d89a');mEyes(-.28,.2,'#ffe14d','#111');mBrow(-.58,'#1f5030');U(.1,.1,.34,.08,'#7a1020');U(-.06,.2,.05,.09,'#fff');U(.26,.2,.05,.09,'#fff');U(0,.62,.9,.16,'#ffcf33')},
+ watcher(){for(let i=0;i<8;i++){const a=i*Math.PI/4+Math.sin(mT*2)*.15;U(Math.cos(a)*1.12,Math.sin(a)*1.12,.13,.13,'#a83250')}U(0,0,1.03,.83,'rgba(0,0,0,.6)');U(0,0,.8,1.03,'rgba(0,0,0,.6)');U(0,0,.95,.75,mF.col);U(0,0,.72,.95,mF.col);for(const [x,y] of [[-.7,-.3],[-.6,.4],[-.3,.75],[-.35,-.75]])U(x,y,.2,.04,'#e0455a');const k=Math.sin(mT*2.2)*.08;U(.28+k,0,.45,.45,'#d08a10');U(.28+k,0,.34,.34,'#ffc53a');U(.32+k,0,.12,.32,'#111');U(.12+k,-.2,.1,.1,'#fff');if(mT%4<.15)U(0,0,.95,.75,'#a83250')},
+ storm(){const z=Math.sin(mT*14)>.2;for(const [x,h] of [[-.55,.4],[.1,.5],[.65,.35]])if(z||x==.1){U(x,.85,.1,h*.5,'#fff36b');U(x+.12,1.05+h*.3,.1,h*.45,'#fff36b')}U(0,.1,1.2,.6,'rgba(0,0,0,.55)');U(0,.1,1.13,.52,mF.col);U(-.5,-.4,.45,.35,mF.col);U(.35,-.55,.52,.45,mF.col);U(.35,-.9,.45,.09,'#8a9ab0');U(-.5,-.68,.38,.08,'#8a9ab0');mEyes(-.05,.2,'#fff36b','#111');mBrow(-.35,'#1e2632');U(.08,.36,.45,.12,'#1e2632')},
+ chestking(){mF.awake=true;LOOKS.mimic();mCrown(-1.75-Math.abs(Math.sin(mT*9))*.4)},
+ lavagolem(){const c='hsl('+(22+Math.sin(mT*4)*12)+',100%,55%)';mLegs('#2c1814',.5);mSides('#3a201b',.34,.6);U(-1.08,.2,.1,.35,c);U(1.08,.2,.1,.35,c);mBody();for(const [x,y,w,h] of [[-.5,.3,.35,.06],[-.2,.5,.06,.25],[.5,.6,.35,.06],[.6,-.7,.25,.06],[-.6,-.6,.06,.25]])U(x,y,w,h,c);for(const x of [-.6,0,.6])U(x,-1.08,.16,.16,'#2c1814');mEyes(-.25,.19,'#ffe14d','');mBrow(-.52,'#1c0c08');U(.08,.22,.5,.14,c);mTeeth(.14,4,.4,'#2c1814')},
+ darkknight(){mLegs('#14151c');U(-.45,.2,.75,.95,'#8c0e19');U(1.35,-.35,.1,.9,'#d5dde5');U(1.35,.5,.3,.08,'#b98a2a');mBody('#3a3d4c');U(0,-.35,.95,.55,'#23252f');U(.12,-.3,.72,.13,'#08080c');mEyes(-.3,.11,'#ff2e2e','',.34);U(.1,.02,.08,.2,'#08080c');U(-.05,-1.15,.14,.3,'#d3203a');U(-.35,-1.25,.28,.16,'#d3203a');if(mF.guard){U(.75,.4,.5,.62,'#b98a2a');U(.75,.4,.4,.52,'#5a6ad0');U(.75,.4,.08,.45,'#ffcf33');U(.75,.3,.35,.08,'#ffcf33')}},
+ hydra(){U(-1.25,.6,.4,.14,'#246e5e');mLegs('#1f5a4e',.55);U(0,.35,1.03,.63,'rgba(0,0,0,.6)');U(0,.35,.95,.55,mF.col);U(0,.62,.7,.25,'#c9e8a0');for(let i=0;i<3;i++){const x=-.75+i*.75,y=-.95-(i==1?.35:0)+Math.sin(mT*3+i*2)*.1;U(x,(y-.1)/2+.05,.14,.5,'#37a58d');U(x+.1,y,.34,.24,['#37a58d','#3fb89c','#37a58d'][i]);U(x+.05,y-.08,.1,.09,'#ffe14d');U(x+.08,y-.08,.04,.07,'#111');U(x+.25,y+.12,.2,.05,'#7a1020');U(x-.05,y-.3,.07,.1,'#ffcc33')}},
+ voidtitan(){for(let i=0;i<6;i++){const a=mT*1.4+i*1.047;U(Math.cos(a)*1.4,Math.sin(a)*1.25,.1,.1,['#a24dff','#ff4df0','#6fe8ff'][i%3])}mLegs('#0c0620',.5);mSides('#2c1a5a',.32,.6);mBody(mF.col,.98,.98);for(const s of [-1,1]){U(s*.7,-1.15,.14,.3,'#a24dff');U(s*.88,-1.4,.12,.16,'#d9a6ff')}for(const [x,y] of [[-.7,.1],[-.6,.75],[.75,.05],[.7,.8],[-.75,-.6]])U(x,y,.05,.05,'#fff');mEyes(-.35,.2,'#ff4df0','#fff');mBrow(-.62,'#000');const z=.3+Math.sin(mT*4)*.05;U(.05,.38,z+.08,z+.08,'#a24dff');U(.05,.38,z,z,'#000');U(.05,.38,.08,.08,'#fff')}
+});
+/* the second boss of each themed mode, first met on wave 10 */
+const BOSS2={zombie:'pumpkin',dino:'lavagolem',alien:'watcher',pirate:'chestking',robot:'storm',dungeon:'spiderqueen',desert:'medusa',sea:'hydra'};
+const bossWave=nextWave,bossDamage=damage,bossUpdate=update,NB=Object.keys(NEWBOSS),RUSH=['boss','slimeking','yeti','queenbee','zking','pumpkin','rex','icequeen','dragon','minotaur','mothership','spiderqueen','captain','jester','megabot','medusa','lich','watcher','pharaoh','storm','kraken',...NB.slice(10)];
+nextWave=()=>{bossWave();if(mode!='solo')return;
+ if(theme=='rush')queue=queue.map((_,i)=>RUSH[(wave+i-1)%RUSH.length]);
+ else if(BOSS2[theme]){if(wave>7&&wave%7==3)queue.push(BOSS2[theme])}
+ else if(!theme&&wave>=8&&wave%4==0)queue.push(NB[(wave/4-2)%NB.length])};
+damage=(f,n)=>{const was=f.dead;bossDamage(f,f.guard?n/2:n);if(was||!f.dead||!NEWBOSS[f.type]||mode!='solo')return;progress('bosses',1);
+ drops.push({x:Math.max(20,Math.min(W-20,f.x)),y:Math.max(20,Math.min(H-20,f.y)),k:'heart',t:12});
+ if(f.type=='slimeking')for(let i=0;i<4;i++)foes.push(make('slime',f.x+Math.cos(i*1.57)*24,f.y+Math.sin(i*1.57)*24));
+ if(f.type=='chestking'){coins+=50;note='King Mimic dropped 50 coins!';noteT=3;hud()}};
+const ringOf=(f,n,v,turn=0)=>{for(let i=0;i<n;i++)shootAt(f,turn+i*2*Math.PI/n,v)},fanOf=(f,a,n,v,gap=.24)=>{for(let i=0;i<n;i++)shootAt(f,a+(i-(n-1)/2)*gap,v)};
+const hopTo=f=>{burst(f.x,f.y,f.col,14);let n=0;do{f.x=50+Math.random()*(W-100);f.y=60+Math.random()*(H-120)}while(dist(f,p)<150&&n++<20);burst(f.x,f.y,f.col,14)};
+/* what each boss does when its timer runs out: do the move, then return the seconds until the next one */
+const helper=(...L)=>{if(foes.length+queue.length<20)queue.push(L[Math.random()*L.length|0])};
+const BOSSMOVE={
+ slimeking(f){ringOf(f,6,110,f.ph);helper('slime');return 3},
+ queenbee(f,a){fanOf(f,a,3,180,.14);return 1.6},
+ pumpkin(f){ringOf(f,8,130,f.age);helper('bat');return 2.8},
+ icequeen(f){hopTo(f);fanOf(f,Math.atan2(p.y-f.y,p.x-f.x),5,150);return 3},
+ minotaur(f){f.rage=.9;beep(90,.3,.08);return 3.2},
+ spiderqueen(f,a){fanOf(f,a,2,150,.3);helper('spider');f.rage=.5;return 2.6},
+ jester(f){f.trick=(f.trick||0)+1;if(f.trick%2)hopTo(f);for(let i=0;i<9;i++)shootAt(f,Math.random()*6.28,100+Math.random()*80);return 2.2},
+ medusa(f){f.turn=(f.turn||0)+.45;ringOf(f,3,135,f.turn);return .55},
+ watcher(f,a){f.trick=(f.trick||0)+1;shootAt(f,a,210);return f.trick%4?.28:2.2},
+ storm(){for(let i=0;i<5;i++)bad.push({x:Math.max(8,Math.min(W-8,p.x+(i-2)*70+(Math.random()-.5)*40)),y:2,dx:0,dy:150+Math.random()*50});beep(70,.2,.06);return 2.4},
+ chestking(f,a){f.rage=.6;fanOf(f,a,4,150);return 2.6},
+ lavagolem(f){ringOf(f,12,105,f.age);shake=Math.max(shake,.2);helper('golem');return 3.4},
+ darkknight(f,a){f.guard=!f.guard;if(!f.guard){f.rage=.8;fanOf(f,a,3,170,.2)}return f.guard?2:2.4},
+ hydra(f){for(const x of [-33,0,33]){const o={x:f.x+x,y:f.y-44};shootAt(o,Math.atan2(p.y-o.y,p.x-o.x),160)}f.hp=Math.min(f.max,f.hp+2);return 1.9},
+ voidtitan(f,a){f.trick=(f.trick||0)+1;if(f.trick%3)ringOf(f,10,125,f.age);else{fanOf(f,a,5,180);helper('ghost','mage')}return 2.2}
+};
+update=dt=>{
+ if(mode=='solo'&&state=='play'){
+  if(theme=='endless')queue=queue.map(t=>{if(t!='boss')return t;const L=RUSH.filter(k=>T[k].hp<=60+wave*8);return L[Math.random()*L.length|0]});
+  if(!cheat.freezeMonsters&&!(ev&&ev.k=='freeze'))for(const f of foes){
+   if(!NEWBOSS[f.type]||f.dead)continue;f.v0??=f.v;f.age=(f.age||0)+dt;f.timer=(f.timer??1.8)-dt;f.rage=(f.rage||0)-dt;
+   const a=Math.atan2(p.y-f.y,p.x-f.x),inside=f.x>0&&f.x<W&&f.y>0&&f.y<H;
+   f.v=f.v0*(f.rage>0?(f.type=='minotaur'?5:3.2):f.type=='slimeking'?(Math.sin(f.age*4)>0?1.9:.1):f.guard?.6:1);
+   if(f.type=='queenbee'||f.type=='storm'){const s=Math.sin(f.age*2+f.ph)*90*dt;f.x-=Math.sin(a)*s;f.y+=Math.cos(a)*s}
+   if(f.type=='voidtitan'&&inside&&dist(f,p)>70){p.x+=(f.x-p.x)/dist(f,p)*32*dt;p.y+=(f.y-p.y)/dist(f,p)*32*dt}
+   if(inside&&f.timer<0)f.timer=BOSSMOVE[f.type](f,a)}}
+ bossUpdate(dt)};
 </script>
 <script>
 var picked=false;
