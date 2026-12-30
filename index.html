@@ -32,7 +32,7 @@ footer{display:flex;justify-content:space-between;align-items:center;padding:10p
 <div id="shop" hidden></div>
 <footer><div id="joy"><div id="knob"></div></div><div id="side"><button id="nade"></button><button id="wall">BUILD</button><button id="pick">MENU</button><button id="del">DELETE</button></div><button id="fire">FIRE</button></footer>
 <script>
-const c=document.getElementById('c'),g=c.getContext('2d');
+const c=document.getElementById('c');let g=c.getContext('2d');
 const T={grunt:{r:13,hp:1,v:55,col:'#7a2e2e',pts:1},runner:{r:9,hp:1,v:115,col:'#e67e22',pts:2},tank:{r:20,hp:5,v:32,col:'#4b3a63',pts:5},shooter:{r:13,hp:2,v:45,col:'#1f7a6d',pts:3},exploder:{r:12,hp:2,v:75,col:'#c9d11f',pts:3},splitter:{r:17,hp:3,v:45,col:'#2e6da4',pts:3},boss:{r:36,hp:60,v:28,col:'#111',pts:40}};
 const GUNS={pistol:{name:'Pistol',cost:0,cd:.35,dmg:1,n:1},smg:{name:'SMG (fast fire)',cost:20,cd:.12,dmg:1,n:1},shotgun:{name:'Shotgun (5 pellets)',cost:35,cd:.6,dmg:1,n:5},sniper:{name:'Sniper (5 damage)',cost:45,cd:.7,dmg:5,n:1},minigun:{name:'Minigun (very fast, 2 damage)',cost:120,cd:.07,dmg:2,n:1}};
 let W,H,p,foes,shots,bad,walls,drops,bits,score,hp,wave,queue,coins,gun,owned,msg,spawn,cool,ncool,shake,boost,fast,safe,face,state='start',keys={},mx=0,my=0,firing=false,last=0,best=0,ac;
@@ -494,41 +494,45 @@ function askCode(then){
  el('button','Join room',()=>{const v=i.value.trim();if(/^\d{4}$/.test(v)){roomCode=v;then()}else{i.value='';i.placeholder='Type 4 numbers'}});
  el('button','Back',()=>home());
 }
-/* UPDATE LOG: every time the game is edited, add one line at the TOP: [date, what changed]. Keep it short, plain and free of names. */
+/* UPDATE LOG: every time the game is edited, add one line at the TOP: [date, what changed, ...up to 4 things to show off]. Keep it short, plain and free of names.
+   Every update has a moving showcase. Things are 'Skins:', 'Pets:', 'Guns:', 'Builds:', 'Bullets:', 'Chests:' (a chest skin) or 'Monsters:' and a name, or just an emoji. With none, it shows the emoji the text starts with. */
 const UPDATES=[
- ['30 Dec 2026','🔫 Every gun has a cool new model, in your hands and in the shops. Plus glowing Golden, Cosmic, Legendary and Super Cosmic versions of every gun: look for Guns in the shop'],
- ['30 Dec 2026','👑 New Owner panel on the main menu, for the official owner: put in any gun, skin, pet, build, monster or power and your solo games start with it'],
- ['30 Dec 2026','🦸 The Skyline Squad: five new superhero skins, the villain Dusk Emperor, and five matching bullets: Sunburst, Tidal wave, Meteor, Cog and Dusk orb'],
- ['30 Dec 2026','🎣 Fishing looks alive: swing the rod to cast, watch the float fly and splash, wind the reel to pull the fish in, and see your catch leap out of the water'],
- ['30 Dec 2026','🏗️ Every build, tower and floor pad has its own look now. Towers turn to aim, and the shops show pictures of builds and guns'],
- ['30 Dec 2026','✨ Cleaner menus: a new font, tidy cards, a Back button that is always at the top, and clearer numbers while you play'],
- ['30 Dec 2026','🎣 Huge fishing update: 10 places, 90 fish to collect, 10 rods, bait, weather, shiny fish, a reeling game, a fish book, an aquarium, daily jobs and badges'],
- ['30 Dec 2026','🌌 Super Cosmic pets: a new top version of every pet, with shots that do 300 damage. Find them in the Mega Collection'],
- ['30 Dec 2026','🧰 Chest skins now change how the treasure chests you find look. Any you bought still count, and old chest costumes stay in your skins'],
- ['30 Dec 2026','🧰 Chest skins now have their own category in the skins shop'],
- ['30 Dec 2026','🍪 Royal Cookie skin and choc-chip cookie bullets for the owner'],
- ['30 Dec 2026','♟️ 17 new skins: more treasure chests, every chess piece, and a golden fish, trophy, prize wheel and more'],
- ['30 Dec 2026','👹 15 new bosses with their own attacks, from King Slime to the Void Titan. Boss rush has them all'],
- ['30 Dec 2026','🛸 Drones, puppies, UFOs and all the other pets now have 10 versions each, from Tiny to Legendary. Find them in the Mega Collection'],
- ['30 Dec 2026','🌟 Golden, Cosmic and Legendary pets are stronger and glow. Tap anything in the Mega Collection to see its versions'],
- ['30 Dec 2026','📰 Added this update log'],
- ['30 Dec 2026','🍕 Food skins and treasure chest skins'],
- ['30 Dec 2026','🛍️ Buy-all buttons in every shop'],
- ['27 Dec 2026','🧰 Treasure chests, plus new monsters, bosses, modes, skins, pets, bullets, guns and builds'],
- ['27 Dec 2026','👕 Every skin, pet and bullet got its own look, with pictures in the shop'],
- ['27 Dec 2026','🏰 The game got a new name: Blockade Front'],
- ['27 Dec 2026','👋 Pick your own username'],
- ['27 Dec 2026','🕹️ A brighter joystick'],
- ['27 Dec 2026','♟️ Chess against the computer, with special moves for each piece'],
- ['27 Dec 2026','🍎 Food pickups that heal you'],
- ['27 Dec 2026','💡 Suggest an edit']];
+ ['30 Dec 2026','🎆 New Year’s event: it starts on 1 January, when Christmas makes way. Fireworks over Night city, sparky firecracker monsters, the Midnight Clock boss and three new skins to win','Skins:Firecracker','Monsters:firecracker','Monsters:clock','Skins:Midnight Clock'],
+ ['30 Dec 2026','🎬 Every update in this log now has its own moving showcase','Pets:Super Cosmic Fox','Skins:Party','Monsters:dragon','🎬'],
+ ['30 Dec 2026','🔫 Every gun has a cool new model, in your hands and in the shops. Plus glowing Golden, Cosmic, Legendary and Super Cosmic versions of every gun: look for Guns in the shop','Guns:Golden Pistol','Guns:Cosmic Minigun','Guns:Legendary Rifle','Guns:Super Cosmic Laser'],
+ ['30 Dec 2026','👑 New Owner panel on the main menu, for the official owner: put in any gun, skin, pet, build, monster or power and your solo games start with it','👑','⚡','🎁'],
+ ['30 Dec 2026','🦸 The Skyline Squad: five new superhero skins, the villain Dusk Emperor, and five matching bullets: Sunburst, Tidal wave, Meteor, Cog and Dusk orb','Skins:Sunbeam Hero','Skins:Tidal Hero','Skins:Comet Kid','Skins:Dusk Emperor'],
+ ['30 Dec 2026','🎣 Fishing looks alive: swing the rod to cast, watch the float fly and splash, wind the reel to pull the fish in, and see your catch leap out of the water','🎣','🐟','💦'],
+ ['30 Dec 2026','🏗️ Every build, tower and floor pad has its own look now. Towers turn to aim, and the shops show pictures of builds and guns','Builds:Turret','Builds:Tesla coil','Builds:Diamond','Builds:Disco floor'],
+ ['30 Dec 2026','✨ Cleaner menus: a new font, tidy cards, a Back button that is always at the top, and clearer numbers while you play','✨','📱'],
+ ['30 Dec 2026','🎣 Huge fishing update: 10 places, 90 fish to collect, 10 rods, bait, weather, shiny fish, a reeling game, a fish book, an aquarium, daily jobs and badges','🐠','🐡','🦈','🐙'],
+ ['30 Dec 2026','🌌 Super Cosmic pets: a new top version of every pet, with shots that do 300 damage. Find them in the Mega Collection','Pets:Super Cosmic Fox','Pets:Super Cosmic Owl','Pets:Super Cosmic Puppy','Pets:Super Cosmic UFO'],
+ ['30 Dec 2026','🧰 Chest skins now change how the treasure chests you find look. Any you bought still count, and old chest costumes stay in your skins','Chests:Galaxy Chest','Chests:Lava Chest','Chests:Candy Chest'],
+ ['30 Dec 2026','🧰 Chest skins now have their own category in the skins shop','Chests:Crystal Chest','Chests:Pirate Chest','Chests:Ice Chest'],
+ ['30 Dec 2026','🍪 Royal Cookie skin and choc-chip cookie bullets for the owner','Skins:Royal Cookie','Bullets:Choc-chip cookie'],
+ ['30 Dec 2026','♟️ 17 new skins: more treasure chests, every chess piece, and a golden fish, trophy, prize wheel and more','Skins:Chess Knight','Skins:Chess Queen','Skins:Golden Fish','Skins:Prize Wheel'],
+ ['30 Dec 2026','👹 15 new bosses with their own attacks, from King Slime to the Void Titan. Boss rush has them all','Monsters:slimeking','Monsters:icequeen','Monsters:hydra','Monsters:voidtitan'],
+ ['30 Dec 2026','🛸 Drones, puppies, UFOs and all the other pets now have 10 versions each, from Tiny to Legendary. Find them in the Mega Collection','Pets:Golden Drone','Pets:Cosmic Puppy','Pets:Legendary UFO'],
+ ['30 Dec 2026','🌟 Golden, Cosmic and Legendary pets are stronger and glow. Tap anything in the Mega Collection to see its versions','Pets:Golden Tiger','Pets:Cosmic Panda','Pets:Legendary Shark'],
+ ['30 Dec 2026','📰 Added this update log','📰'],
+ ['30 Dec 2026','🍕 Food skins and treasure chest skins','Skins:Burger','Skins:Pizza Slice','Skins:Ice Cream','Skins:Golden Chest'],
+ ['30 Dec 2026','🛍️ Buy-all buttons in every shop','🛍️','💎'],
+ ['27 Dec 2026','🧰 Treasure chests, plus new monsters, bosses, modes, skins, pets, bullets, guns and builds','Monsters:mimic','Monsters:kraken','Pets:Chesty','Skins:Unicorn'],
+ ['27 Dec 2026','👕 Every skin, pet and bullet got its own look, with pictures in the shop','Skins:Astronaut','Skins:Wizard','Pets:Penguin','Bullets:Rainbow'],
+ ['27 Dec 2026','🏰 The game got a new name: Blockade Front','🏰','Builds:Brick'],
+ ['27 Dec 2026','👋 Pick your own username','👋','Skins:Soldier'],
+ ['27 Dec 2026','🕹️ A brighter joystick','🕹️'],
+ ['27 Dec 2026','♟️ Chess against the computer, with special moves for each piece','♟️','♞','♛'],
+ ['27 Dec 2026','🍎 Food pickups that heal you','🍎','🍕','🍩'],
+ ['27 Dec 2026','💡 Suggest an edit','💡']];
 let logSeen=0;try{logSeen=+localStorage.getItem('logSeen')||0}catch(e){}
 function updateLog(){
  logSeen=UPDATES.length;try{localStorage.setItem('logSeen',logSeen)}catch(e){}
  panel('UPDATE LOG');el('button','Back',()=>home());let day='';
- for(const [d,t] of UPDATES){if(d!=day)el('h3',day=d);el('div',t)}
+ if(newYearSoon()){el('h3','Coming soon');const q=el('div','');q.className='show';stage(q,['🎆','Monsters:clock','Monsters:firecracker','Skins:New Year Star']);q.append('🎆 New Year’s event '+newYearSoon()+'!')}
+ for(const [d,t,...things] of UPDATES){if(d!=day)el('h3',day=d);const q=el('div','');q.className='show';stage(q,things.length?things:[t.split(' ')[0]]);q.append(t)}
 }
-function home(msg){roomCode='';picked=false;isHost=false;hcmd=null;hbans=[];
+function home(msg){EVENT=eventNow();roomCode='';picked=false;isHost=false;hcmd=null;hbans=[];
  state='start';firing=false;shop.hidden=true;mode='solo';if(room)room.presence({n:null,on:false,s:null}).catch(()=>{});
  theme='';holding=deleting=false;
  if(!name)return welcome();
@@ -541,7 +545,8 @@ function home(msg){roomCode='';picked=false;isHost=false;hcmd=null;hbans=[];
   mode=m;joinedAt=Date.now();reset();kills=0;died=null;cmd=null;if(m=='mp'){queue=[];msg=0}menu.hidden=true;state='play';hud()};
  el('button','PLAY',()=>go('solo')).className='go';
  if(save.day!=new Date().toDateString())el('button','🎁 Daily gift',()=>daily()).className='gift';
- pair(['🧟 More modes',()=>modes()],['🛒 Shop',()=>shopHub()],['📜 Quests'+(EVENT=='xmas'?' 🎄':''),()=>quests()],['🏆 Trophies',()=>trophies()],['♟️ Chess',()=>chess()],['🎣 Fishing',()=>fishing()],['⚙️ Settings',()=>settings(()=>home())]);
+ if(EVENT=='newyear')el('button','🎆 New Year’s event · on until January 14',()=>quests()).className='gift';else if(newYearSoon())el('button','🎆 New Year’s event · '+newYearSoon(),()=>updateLog()).className='gift';
+ pair(['🧟 More modes',()=>modes()],['🛒 Shop',()=>shopHub()],['📜 Quests'+(EVENT=='xmas'?' 🎄':EVENT=='newyear'?' 🎆':''),()=>quests()],['🏆 Trophies',()=>trophies()],['♟️ Chess',()=>chess()],['🎣 Fishing',()=>fishing()],['⚙️ Settings',()=>settings(()=>home())]);
  if(opOn)el('button','👑 Owner panel'+(ownKit().length?' · '+ownKit().length+' in it':''),()=>ownerPanel()).className='gift';
  const fresh=logSeen<UPDATES.length;el('button','📰 Update log'+(fresh?' · NEW!':''),()=>updateLog()).className=fresh?'gift':'';
  el('button','💡 Suggest an edit',()=>suggest());
@@ -668,7 +673,12 @@ draw=dt=>{
 };
 </script>
 <script>
-const month=new Date().getMonth(),EVENT=month==11||(month==0&&new Date().getDate()<7)?'xmas':month==9?'halloween':month==3?'easter':'';
+/* New Year takes over from Christmas on 1 January, but the Christmas quests and snowmen stay until the 6th so nobody misses a skin */
+const eventNow=()=>{const n=new Date(),m=n.getMonth();return m==11?'xmas':m==0&&n.getDate()<15?'newyear':m==9?'halloween':m==3?'easter':''};
+let EVENT=eventNow();
+const xmasOn=()=>{const n=new Date();return n.getMonth()==11||(n.getMonth()==0&&n.getDate()<7)};
+/* says when the New Year event starts, from Christmas Day on; otherwise nothing */
+function newYearSoon(){const n=new Date(),left=32-n.getDate();return n.getMonth()==11&&left<8?left==1?'starts tomorrow':'starts in '+left+' days':''}
 const MAPS=[['Meadow','#5d9b47','#68a84f'],['Desert','#d9b866','#e2c476'],['Snowfield','#dfe9ee','#cfdde5'],['Lava lands','#4a2620','#57302a'],['Night city','#2b2f3a','#333846'],['Swamp','#46603a','#506b42'],['Candy land','#f2a7c3','#f7bbd1']];
 const mob=(r,hp,v,col,pts)=>({r,hp,v,col,pts});
 Object.assign(T,{bat:mob(7,1,140,'#3b2b4f',2),brute:mob(18,4,55,'#8b1e1e',4),ghost:mob(13,2,60,'rgba(230,240,255,.6)',3),golem:mob(23,10,24,'#777',8),ninja:mob(10,2,130,'#222',4),snowman:mob(14,3,45,'#fff',4),yeti:mob(34,80,38,'#bfe3f0',60),dragon:mob(40,140,45,'#b0121f',100)});
@@ -680,7 +690,7 @@ const QUESTS=[
 ['halloween','Pumpkin: defeat 20 ghosts','ghost',20,11],['easter','Bunny: defeat 40 runners','runner',40,12],
 ['','Champion: defeat 3 bosses','bosses',3,13],['','Legend: reach wave 20','wave',20,14]];
 save.q=save.q||{};
-const active=q=>!q[0]||q[0]==EVENT;
+const active=q=>!q[0]||q[0]==EVENT||(q[0]=='xmas'&&xmasOn());
 function progress(key,n,best){
  for(const q of QUESTS){if(q[2]!=key||!active(q))continue;const id=q[4],old=save.q[id]||0;save.q[id]=Math.min(q[3],best?Math.max(old,n):old+n);
   if(save.q[id]>=q[3]&&!save.skins.includes(id)){save.skins.push(id);note='New skin unlocked: '+SKINS[id][0]+'!';noteT=4}}
@@ -688,9 +698,9 @@ function progress(key,n,best){
 }
 const dm2=damage,nw=nextWave,d3=draw,r3=reset;
 damage=(f,n)=>{const was=f.dead;dm2(f,n);if(!was&&f.dead){progress('kills',1);progress(f.type,1);if(['boss','yeti','dragon'].includes(f.type))progress('bosses',1)}};
-function biome(){const m=MAPS[EVENT=='xmas'&&wave<5?2:Math.floor(wave/5)%MAPS.length];ground=[m[1],m[2]]}
+function biome(){const m=MAPS[EVENT=='xmas'&&wave<5?2:EVENT=='newyear'&&wave<5?4:Math.floor(wave/5)%MAPS.length];ground=[m[1],m[2]]}
 nextWave=()=>{nw();biome();if(mode!='solo')return;progress('wave',wave,true);
- const extra=['bat','ghost','brute','ninja','golem'].slice(0,Math.max(0,wave-2));if(EVENT=='xmas')extra.push('snowman','snowman');
+ const extra=['bat','ghost','brute','ninja','golem'].slice(0,Math.max(0,wave-2));if(xmasOn())extra.push('snowman','snowman');
  for(let i=0;i<wave&&extra.length;i++)queue.push(extra[Math.random()*extra.length|0]);
  if(wave%15==0)queue.push('yeti');if(wave%25==0)queue.push('dragon')};
 reset=()=>{r3();biome()};
@@ -717,11 +727,12 @@ function chestShop(){
 }
 function quests(){
  panel('QUESTS');el('button','Back',()=>home());
- if(EVENT=='xmas')el('div','Christmas event is on until January 6!');
+ if(EVENT=='newyear')el('div','🎆 New Year’s event is on until January 14! The Midnight Clock strikes on wave 6.');
+ if(xmasOn())el('div','🎄 Christmas quests are on until January 6!');
  el('div','Quest progress counts in solo.');
  for(const q of QUESTS)if(active(q)){const n=save.q[q[4]]||0;line((n>=q[3]?'✅ ':'')+q[1]+' · '+Math.min(n,q[3])+'/'+q[3],n/q[3])}
 }
-function daily(){const d=new Date().toDateString();if(save.day==d)return;save.day=d;save.gems+=EVENT=='xmas'?100:50;keep();home('Daily gift opened!')}
+function daily(){const d=new Date().toDateString();if(save.day==d)return;save.day=d;save.gems+=EVENT=='xmas'||EVENT=='newyear'?100:50;keep();home('Daily gift opened!')}
 </script>
 <style>footer{padding:10px 8px}#side{display:grid;grid-template-columns:60px 60px;gap:6px}#side button{width:60px;height:48px;border-radius:10px;border:2px solid var(--fg);background:none;color:var(--fg);font:bold 11px monospace;padding:0;touch-action:none}</style>
 <script>
@@ -1220,6 +1231,75 @@ update=dt=>{
    if(f.type=='voidtitan'&&inside&&dist(f,p)>70){p.x+=(f.x-p.x)/dist(f,p)*32*dt;p.y+=(f.y-p.y)/dist(f,p)*32*dt}
    if(inside&&f.timer<0)f.timer=BOSSMOVE[f.type](f,a)}}
  bossUpdate(dt)};
+</script>
+<style>
+#menu .show{padding:0 0 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg);overflow:hidden;text-indent:0}
+.show{display:block;padding:0}.show canvas{display:block;width:100%;height:112px;margin-bottom:10px}
+#menu .show{padding-left:14px;padding-right:14px}#menu .show canvas{width:calc(100% + 28px);margin-left:-14px}
+</style>
+<script>
+/* New Year's event: a monster, a boss and three quest skins. The skins go at the end of the list: saves store positions. */
+const NY=SKINS.length;
+SKINS.push(['Firecracker','#e0203a','#ffd84a',-1],['New Year Star','#ffcf33','#fff3a0',-1],['Midnight Clock','#1d2a5c','#fff6e0',-1]);
+QUESTS.push(['newyear','Firecracker: defeat 40 firecracker monsters','firecracker',40,NY],['newyear','New Year Star: reach wave 10','wave',10,NY+1],['newyear','Midnight Clock: beat the Midnight Clock boss','clock',1,NY+2]);
+const PARTY=['#ff4d6d','#ffe14d','#4ad0ff','#7dff6a','#ff7ae8','#ffffff'];
+/* clock hands that spin around x,y; line(colour, width, x1, y1, x2, y2) draws them */
+const hands=(x,y,r,line)=>{const t=calm?0:mT;for(const [k,l,w] of [[2,.85,.13],[.35,.55,.18]]){const a=t*k-1.57;line('#1b1f24',r*w,x,y,x+Math.cos(a)*r*l,y+Math.sin(a)*r*l)}};
+Object.assign(SUITS,{
+ Firecracker:{b(){for(let i=0;i<8;i++){const k=calm?.5:(mT*1.4+i/8)%1,a=i*2.4;kc(PARTY[i%6],Math.cos(a)*(4+k*12),-25+Math.sin(a)*(4+k*10),2.2*(1-k)+.3,false)}},f(){kp('#ffd84a',-13,-12,0,-25,13,-12);kr(-13,-13,26,2.5,'#c98f10');bl('#6b4524',1.6,0,-24,2,-28);krs('#ffd84a',[-12,2,24,3],[-12,9,24,3]);krs('#fff',[-9,5.5,3,3],[-1.5,5.5,3,3],[6,5.5,3,3]);kSmile()}},
+ 'New Year Star':{b(){const a=calm?0:mT*.5;bstar('#ff8a1e',0,0,27,.6,a);bstar('#ffe14d',0,0,23,.6,a)},f(){kr(-9,-16,18,4,'#ffe680');for(const x of [-6,0,6])kc(PARTY[(x+6)/3],x,-17,2.4);krs('#1b1f24',[-8,-9,7,5],[1,-9,7,5],[-1,-8,2,1.5]);krs('#4ad0ff',[-7,-8,5,3],[2,-8,5,3]);kSmile();bstar('#fff',0,7,4)}},
+ 'Midnight Clock':{b(){for(const x of [-9,9]){kc('#c98f10',x,-17,5.5);kc(GOLD,x,-18,4)}kr(-1.5,-22,3,6,GOLD)},f(){kc(GOLD,0,-5,12);kc('#fff6e0',0,-5,10,false);for(let i=0;i<12;i++){const a=i*Math.PI/6;kr(Math.cos(a)*8.4-.6,-5+Math.sin(a)*8.4-.6,1.3,1.3,'#8a5a00')}hands(0,-5,9,bl);krs('#1b1f24',[-5,-8,2.4,3],[2.6,-8,2.4,3]);kr(-3,-1,6,1.4,'#c0324f');krs('#fff',[-9,9,2,2],[7,9,2,2])}}
+});
+T.firecracker=mob2(12,2,85,'#e0203a',3);
+NEWBOSS.clock=['MIDNIGHT CLOCK',37,100,34,'#24326e',90];{const [label,...q]=NEWBOSS.clock;T.clock=mob2(...q);BOSSES.clock=label}
+const uLine=(col,w,x,y,a,b)=>{g.strokeStyle=mWhite?'#fff':col;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.stroke()},uDisc=(col,x,y,r)=>{g.fillStyle=mWhite?'#fff':col;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+Object.assign(LOOKS,{
+ firecracker(){mLegs('#5a0c18',.35);U(0,.05,.74,.92,'rgba(0,0,0,.6)');U(0,.05,.66,.84,mF.col);U(0,-.5,.66,.1,'#ffd84a');U(0,.62,.66,.1,'#ffd84a');U(0,-.95,.78,.14,'#c98f10');U(.02,-1.25,.07,.22,'#6b4524');const s=calm?.2:.14+Math.abs(Math.sin(mT*18+mF.ph))*.16;U(.05,-1.52,s,s*.4,'#fff3a0');U(.05,-1.52,s*.4,s,'#ff9a1e');mEyes(-.15,.18);U(.1,.3,.3,.09,'#4a0a12')},
+ clock(){mLegs('#c98f10',.5);for(const s of [-1,1]){uDisc('#8a5a00',s*.68,-1,.4);uDisc('#ffcf33',s*.68,-1.04,.33)}const k=calm?0:Math.sin(mT*16)*.14;U(k,-1.32,.1,.2,'#8d949e');uDisc('rgba(0,0,0,.6)',0,0,1.08);uDisc(mF.col,0,0,1);uDisc('#ffcf33',0,0,.86);uDisc('#fff6e0',0,0,.76);for(let i=0;i<12;i++){const a=i*Math.PI/6;U(Math.cos(a)*.65,Math.sin(a)*.65,i%3?.03:.06,i%3?.03:.06,'#8a5a00')}hands(0,0,.68,uLine);mEyes(-.22,.15);mBrow(-.45);U(.05,.34,.3,.1,'#5a0a0a');mTeeth(.29,4,.26)}
+});
+/* tick, tick, tick, then it strikes: a ring of twelve */
+BOSSMOVE.clock=(f,a)=>{f.trick=(f.trick||0)+1;if(f.trick%4){fanOf(f,a,2,165,.22);beep(f.trick%2?900:700,.05);return .8}ringOf(f,12,120,f.age);beep(330,.5,.08);helper('firecracker');return 2.4};
+const nyWave=nextWave,nyDamage=damage,nyDraw=draw;
+nextWave=()=>{nyWave();if(EVENT!='newyear'||mode!='solo'||theme)return;for(let i=0;i<3+Math.min(wave,9);i++)queue.splice(Math.random()*(queue.length+1)|0,0,'firecracker');if(wave%12==6)queue.push('clock')};
+damage=(f,n)=>{const was=f.dead;nyDamage(f,n);if(!was&&f.dead&&(f.type=='firecracker'||f.type=='clock')){for(const col of PARTY)burst(f.x,f.y,col,f.type=='clock'?10:3);rings.push({x:f.x,y:f.y,r:f.type=='clock'?120:34,t:.35})}};
+/* quiet fireworks: they are only light and never hurt anyone */
+function fireworks(w,h,t,size,alpha){
+ g.save();for(let i=0;i<4;i++){const q=t*.4+i/4,n=Math.floor(q)*4+i,k=q%1,x=w*(.08+.84*((n*.618)%1)),y=h*(.1+.55*((n*.382)%1));g.globalAlpha=(1-k)*alpha;g.fillStyle=PARTY[n%6];
+  for(let j=0;j<16;j++){const a=j*Math.PI/8,r=size*Math.sqrt(k)*(j%2?1:.6);g.fillRect(x+Math.cos(a)*r-1.5,y+Math.sin(a)*r+k*k*size*.3-1.5,3,3)}}g.restore();
+}
+draw=dt=>{nyDraw(dt);if(EVENT=='newyear')fireworks(W,H,calm?.5:performance.now()/1000,85,.6)};
+/* ---------- the moving showcase in the update log ---------- */
+const things={Skins:n=>SKINS.findIndex(q=>q[0]==n),Bullets:n=>BULLETS.findIndex(q=>q[0]==n),Pets:n=>PETS.findIndex(q=>q[0].split(' (')[0]==n),Builds:n=>BUILDS.findIndex(q=>q.name==n),Guns:n=>Object.keys(GUNS).find(k=>gunName(GUNS[k])==n)??-1,Chests:n=>SKINS.findIndex(q=>q[0]==n),Monsters:n=>T[n]?n:-1};
+let stages=[];
+/* puts a stage at the top of a card. Each thing is 'Kind:Name' or an emoji; a name the game does not know is left out */
+function stage(card,list){
+ const show=list.map(s=>{const i=s.indexOf(':');return i<0?['Emoji',s]:[s.slice(0,i),things[s.slice(0,i)](s.slice(i+1)),s.slice(i+1)]}).filter(q=>q[1]!==-1),cv=document.createElement('canvas');
+ cv.setAttribute('aria-hidden','true');card.prepend(cv);if(!stages.length)requestAnimationFrame(playStages);stages.push({cv,show,n:stages.length});
+}
+function playStages(t){
+ stages=stages.filter(o=>o.cv.isConnected);if(!stages.length)return;
+ if(!menu.hidden)for(const o of stages){if(calm&&o.done)continue;const r=o.cv.getBoundingClientRect();if(r.bottom>0&&r.top<innerHeight){paintStage(o,r.width,r.height,calm?1:t/1000);o.done=1}}
+ requestAnimationFrame(playStages);
+}
+function paintStage({cv,show,n},w,h,t){
+ const d=Math.min(2,window.devicePixelRatio||1),pw=Math.round(w*d),ph=Math.round(h*d);if(cv.width!=pw||cv.height!=ph){cv.width=pw;cv.height=ph}
+ const old=[g,kg,mT],q=cv.getContext('2d');g=kg=q;mT=t;kWhite=false;q.setTransform(d,0,0,d,0,0);
+ try{
+  const H1=n*47+215,cell=w/show.length,z=Math.min(1.45,cell/50);
+  q.fillStyle='hsl('+H1%360+',45%,24%)';q.fillRect(0,0,w,h);q.fillStyle='hsl('+H1%360+',45%,34%)';q.fillRect(0,h-34,w,34);
+  for(let i=0;i<14;i++){q.fillStyle='rgba(255,255,255,'+(.15+.2*Math.abs(Math.sin(t*1.5+i*2))).toFixed(2)+')';q.fillRect((i*83+t*8)%w,(i*37)%(h-40),2,2)}
+  show.forEach(([kind,id,name],i)=>{
+   const x=cell*(i+.5),y=h/2+4,hop=calm?0:Math.abs(Math.sin(t*2.6+i*.9))*7,a=Math.sin(t*.9+i)*7*(calm?0:1);
+   q.fillStyle='rgba(255,255,220,.13)';q.beginPath();q.moveTo(x+a-7,0);q.lineTo(x+a+7,0);q.lineTo(x+33,h-20);q.lineTo(x-33,h-20);q.fill();
+   q.save();q.translate(x,y-hop);
+   if(kind=='Emoji'){q.font='42px system-ui,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillStyle='#fff';q.fillText(id,0,4)}
+   else if(kind=='Monsters'){const boss=BOSSES[id],s=(boss?22:17)*z/1.45/T[id].r;q.scale(s,s);monster({...T[id],type:id,x:0,y:0,hp:1,max:1,flash:-1,ph:i,awake:true},t)}
+   else{q.scale(z,z);if(kind=='Skins')hero(0,0,id,1,false);else if(kind=='Pets')petModel(0,0,id,false);else if(kind=='Chests')chestParts(0,calm?0:Math.max(0,Math.sin(t*1.6+i)),chestLook(id));else if(kind=='Builds')buildModel({...BUILDS[id],t:9,a:calm?-.6:Math.sin(t+i)*.9-.6});else if(kind=='Guns'){q.translate(-24,-24);gunPic(id)}else shotModel(0,0,0,9,id)}
+   q.restore();
+   if(name&&kind!='Monsters'||BOSSES[id]){const s=BOSSES[id]||name;q.font='700 11px system-ui,sans-serif';q.textAlign='center';q.textBaseline='alphabetic';q.fillStyle='#fff';q.fillText(s,x,h-7,cell-6)}
+  });
+ }finally{[g,kg,mT]=old}
+}
 </script>
 <script>
 var picked=false;
