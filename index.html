@@ -494,6 +494,7 @@ function askCode(then){
 }
 /* UPDATE LOG: every time the game is edited, add one line at the TOP: [date, what changed]. Keep it short, plain and free of names. */
 const UPDATES=[
+ ['30 Dec 2026','👑 New Owner panel on the main menu, for the official owner: put in any gun, skin, pet, build, monster or power and your solo games start with it'],
  ['30 Dec 2026','🦸 The Skyline Squad: five new superhero skins, the villain Dusk Emperor, and five matching bullets: Sunburst, Tidal wave, Meteor, Cog and Dusk orb'],
  ['30 Dec 2026','🎣 Fishing looks alive: swing the rod to cast, watch the float fly and splash, wind the reel to pull the fish in, and see your catch leap out of the water'],
  ['30 Dec 2026','🏗️ Every build, tower and floor pad has its own look now. Towers turn to aim, and the shops show pictures of builds and guns'],
@@ -538,6 +539,7 @@ function home(msg){roomCode='';picked=false;isHost=false;hcmd=null;hbans=[];
  el('button','PLAY',()=>go('solo')).className='go';
  if(save.day!=new Date().toDateString())el('button','🎁 Daily gift',()=>daily()).className='gift';
  pair(['🧟 More modes',()=>modes()],['🛒 Shop',()=>shopHub()],['📜 Quests'+(EVENT=='xmas'?' 🎄':''),()=>quests()],['🏆 Trophies',()=>trophies()],['♟️ Chess',()=>chess()],['🎣 Fishing',()=>fishing()],['⚙️ Settings',()=>settings(()=>home())]);
+ if(opOn)el('button','👑 Owner panel'+(ownKit().length?' · '+ownKit().length+' in it':''),()=>ownerPanel()).className='gift';
  const fresh=logSeen<UPDATES.length;el('button','📰 Update log'+(fresh?' · NEW!':''),()=>updateLog()).className=fresh?'gift':'';
  el('button','💡 Suggest an edit',()=>suggest());
 }
@@ -1679,6 +1681,57 @@ draw=dt=>{crownDraw(dt);if(opOn&&state=='play')label('👑',p.x,p.y-20*psize,14)
    const w=Math.min(W-12,g.measureText(t).width+24),y=100+i*36;g.fillStyle='rgba(29,36,24,.9)';g.fillRect((W-w)/2,y-15,w,30);g.strokeStyle='#ffd23f';g.lineWidth=2;g.strokeRect((W-w)/2,y-15,w,30);g.fillStyle='#ffd23f';g.fillText(t,W/2,y,W-24);g.restore();q.left-=dt});
   shouts=shouts.filter(q=>q.left>0)}};
 const shoutReset=reset;reset=()=>{shoutReset();shouts=[]};
+/* owner panel: solo only, and only while the owner badge is on. save.kit lists what the owner put in, as [kind, id] */
+const KIT_MAX=30,KIT_KINDS={Powers:'⚡',Guns:'🔫',Skins:'🧍',Bullets:'✨',Pets:'🐾',Builds:'🧱',Monsters:'👾',Waves:'🌊',Say:'📢'};
+const KIT_POWERS={god:['God mode',()=>{god=kitGod=true}],oneHit:['One-hit kills',()=>cheat.oneHit=true],rapid:['Rapid fire',()=>cheat.rapid=true],speed:['Super speed',()=>cheat.speed=true],bombs:['Endless bombs',()=>cheat.bombs=true],freeWalls:['Free building',()=>cheat.freeWalls=true],freezeMonsters:['Freeze monsters',()=>cheat.freezeMonsters=true],invisible:['Invisible',()=>cheat.invisible=true],giant:['Giant size',()=>cheat.size=2],tiny:['Tiny size',()=>cheat.size=.5],hearts:['50 hearts',()=>hp=Math.max(hp,50)],coins:['10,000 coins',()=>coins+=10000]};
+let kitGod=false,kitFind='',kitKind='';
+const ownKit=()=>Array.isArray(save.kit)?save.kit:save.kit=[];
+const kitName=([k,v])=>k=='Say'?'“'+v+'”':k=='Waves'?'Start at wave '+v:k=='Powers'?KIT_POWERS[v]?.[0]:k=='Guns'?GUNS[v]?.name:k=='Monsters'?T[v]&&(BOSSES[v]||'3 × '+v):({Skins:SKINS,Bullets:BULLETS,Pets:PETS,Builds:BUILDS}[k]?.[v]||[])[0]||BUILDS[k=='Builds'?v:-1]?.name;
+let kitAll=null;
+const kitList=()=>kitAll=kitAll||[...Object.keys(KIT_POWERS).map(v=>['Powers',v]),...Object.keys(GUNS).map(v=>['Guns',v]),...SKINS.map((q,i)=>['Skins',i]),...BULLETS.map((q,i)=>['Bullets',i]),...PETS.map((q,i)=>['Pets',i]),...BUILDS.map((q,i)=>['Builds',i]),...Object.keys(T).map(v=>['Monsters',v]),...[5,10,20,30,50].map(v=>['Waves',v])].filter(kitName);
+const kitSame=(a,b)=>a[0]==b[0]&&a[1]===b[1];
+function ownerPanel(msg){
+ if(!opOn)return home();
+ panel('👑 OWNER PANEL');el('button','Back',()=>home());
+ el('div','Put anything in here and your solo games start with it. Only you can see this.');
+ const kit=ownKit(),again=m=>{const y=menu.scrollTop;keep();ownerPanel(m);menu.scrollTop=y};
+ const say=el('b',msg||'');say.setAttribute('aria-live','polite');
+ el('h3','In your panel · '+kit.length+'/'+KIT_MAX);
+ if(!kit.length)el('div','Nothing yet. Search below and tap something to put it in.');
+ pair(...kit.map((q,i)=>['✖ '+KIT_KINDS[q[0]]+' '+(kitName(q)||'Gone'),()=>{kit.splice(i,1);again('Taken out.')}]));
+ if(kit.length)el('button','Empty the panel',()=>{save.kit=[];again('All empty.')});
+ el('h3','Put something in');
+ const i=el('input','');i.placeholder='Search, or type a message';i.maxLength=60;i.value=kitFind;i.setAttribute('aria-label','Search for something to put in');
+ pair(...['',...Object.keys(KIT_KINDS).filter(k=>k!='Say')].map(k=>[(kitKind==k?'✔ ':'')+(k?KIT_KINDS[k]+' '+k:'Everything'),()=>{kitKind=k;again()}]));
+ const out=el('div','');out.style.cssText='display:flex;flex-direction:column;gap:10px;width:100%';let most=12;
+ const put=q=>{
+  if(kit.some(o=>kitSame(o,q)))return again('That is already in.');if(kit.length>=KIT_MAX)return again('The panel is full. Take something out first.');
+  /* you can only wear, start at or be one of these at a time */
+  const one=['Skins','Bullets','Pets','Guns','Waves'].includes(q[0])?o=>o[0]==q[0]:q[1]=='giant'||q[1]=='tiny'?o=>o[1]=='giant'||o[1]=='tiny':()=>false;
+  save.kit=[...kit.filter(o=>!one(o)),q];again('Put in: '+kitName(q)+'!')};
+ const show=()=>{
+  kitFind=i.value;const w=kitFind.trim().toLowerCase().split(/\s+/).filter(Boolean),hit=kitList().filter(q=>(!kitKind||q[0]==kitKind)&&w.every(o=>(q[0]+' '+kitName(q)).toLowerCase().includes(o)));out.textContent='';
+  /* closest names first */
+  const whole=w.join(' '),far=q=>{const n=kitName(q).toLowerCase();return n==whole?0:n.startsWith(whole)?1:2};if(whole)hit.sort((a,b)=>far(a)-far(b));
+  const add=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;out.append(b)};
+  for(const q of hit.slice(0,most))add('➕ '+KIT_KINDS[q[0]]+' '+kitName(q),()=>put(q));
+  if(hit.length>most)add('Show more ('+(hit.length-most)+' left)',()=>{most+=24;show()});
+  if(w.length)add('📢 Say “'+kitFind.trim()+'” when a game starts',()=>put(['Say',kitFind.trim()]))};
+ i.oninput=()=>{most=12;show()};show();
+}
+function useKit(){
+ const kit=ownKit().filter(kitName),of=k=>kit.filter(q=>q[0]==k).map(q=>q[1]);
+ for(const n of of('Waves')){foes=[];queue=[];if(theme=='endless')endT+=25*(n-1);else wave=n-1}
+ for(const k of of('Powers'))KIT_POWERS[k][1]();
+ for(const [t,list] of [['Skins',save.skins],['Bullets',save.bul],['Pets',save.pets]])for(const id of of(t)){const q={Skins:SKINS,Bullets:BULLETS}[t]?.[id];if(!ownerOnly(q)&&!list.includes(id))list.push(id);use(t,id)}
+ for(const k of of('Guns')){owned[k]=1;gun=GUNS[k]}
+ /* builds go in rings around you, monsters come from the edges */
+ const spots=[];for(let r=2;r<5;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)if(Math.max(Math.abs(a),Math.abs(b))==r)spots.push([a,b]);
+ const o=cell();of('Builds').forEach((id,n)=>{const q=BUILDS[id],[a,b]=spots[n*5%16+(n>15?16:0)],w={...q,x:o.x+a*32,y:o.y+b*32,t:0,max:q.hp};if(![...walls,...pads].some(z=>same(z,w)))(q.flat?pads:walls).push(w)});
+ for(const t of of('Monsters'))for(let i=0;i<(BOSSES[t]?1:3);i++)foes.push(edge(t));
+ for(const t of of('Say'))shout(t);
+}
+const kitReset=reset;reset=()=>{if(kitGod)god=kitGod=false;kitReset();if(opOn&&mode=='solo'&&ownKit().length){useKit();keep();hud()}};
 if(!save.suits){save.suits=save.skins.filter(i=>SKINS[i]&&isChest(SKINS[i]));keep()}
 </script>
 <style>
