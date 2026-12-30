@@ -481,7 +481,7 @@ function welcome(change){
  i.onkeydown=e=>{if(e.key=='Enter')ok()};
  el('button',change?'Save':'START',ok).className='go';if(change)el('button','Back',()=>home());
 }
-function shopHub(){panel('SHOP · '+gemText()+' gems');el('button','Back',()=>home());buyAll('everything in the shop',allGoods(),shopHub);el('button','👕 Skins & bullets',()=>store());el('button','🧰 Chest skins',()=>chestShop());el('button','🐶 Pets',()=>petShop());el('button','🔫 Guns: up to Super Cosmic',()=>megaPage('Guns'));el('button','🌟 Mega Collection',()=>mega());el('button','🎡 Lucky spin',()=>spin());el('button','🎟️ Redeem a code',()=>codes())}
+function shopHub(){panel('SHOP · '+gemText()+' gems');el('button','Back',()=>home());buyAll('everything in the shop',allGoods(),shopHub);el('button','👕 Skins & bullets',()=>store());el('button','🧰 Chest skins',()=>chestShop());el('button','🐶 Pets',()=>petShop());el('button','🔫 Guns: up to Super Cosmic',()=>megaPage('Guns'));el('button','⚒️ Gun Forge: upgrade your guns',()=>forge());el('button','🌟 Mega Collection',()=>mega());el('button','🎡 Lucky spin',()=>spin());el('button','🎟️ Redeem a code',()=>codes())}
 function overPanel(){panel('GAME OVER');el('div','Score '+score+' · Wave '+wave+' · Best '+best);el('button','PLAY AGAIN',()=>{reset();kills=0;menu.hidden=true;state='play';hud()}).className='go';el('button','Home',()=>home())}
 function send(){if(!room||mode!='mp'||!name)return;peers=allPeers.filter(q=>q.presence.rc===roomCode);const f=v=>+v.toFixed(3);
  room.presence({n:name,jt:joinedAt,rc:roomCode,h:isHost||isJack(),hc:hcmd,hb:hbans,uid,on:state=='play'&&!cheat.invisible,sk:skin,sz:psize,x:f(p.x/W),y:f(p.y/H),s:shots.slice(-20).map(b=>[f(b.x/W),f(b.y/H)]),k:kills,died}).catch(()=>{});
@@ -497,6 +497,7 @@ function askCode(then){
 /* UPDATE LOG: every time the game is edited, add one line at the TOP: [date, what changed, ...up to 4 things to show off]. Keep it short, plain and free of names.
    Every update has a moving showcase. Things are 'Skins:', 'Pets:', 'Guns:', 'Builds:', 'Bullets:', 'Chests:' (a chest skin) or 'Monsters:' and a name, or just an emoji. With none, it shows the emoji the text starts with. */
 const UPDATES=[
+ ['30 Dec 2026','⚒️ New Gun Forge in the shop: turn any gun Golden, then Cosmic, Legendary and Super Cosmic, or upgrade every gun at once','Guns:Golden Shotgun','Guns:Cosmic Shotgun','Guns:Legendary Shotgun','Guns:Super Cosmic Shotgun'],
  ['30 Dec 2026','👆 Tap to build: press BUILD or pick something from the MENU, then tap the ground to place it there. Drag to place a whole row, and press Done when you finish','👆','Builds:Brick','Builds:Turret','Builds:Campfire'],
  ['30 Dec 2026','🎆 New Year’s event: it starts on 1 January, when Christmas makes way. Fireworks over Night city, sparky firecracker monsters, the Midnight Clock boss and three new skins to win','Skins:Firecracker','Monsters:firecracker','Monsters:clock','Skins:Midnight Clock'],
  ['30 Dec 2026','🎬 Every update in this log now has its own moving showcase','Pets:Super Cosmic Fox','Skins:Party','Monsters:dragon','🎬'],
@@ -970,6 +971,32 @@ function versions(t,k){
  panel(k.toUpperCase()+' VERSIONS · '+gemText()+' gems');el('button','Back',()=>megaPage(t));
  buyAll('all '+k+' versions',goodsOf(t,L),again);
  for(const q of L){const has=OWN[t]().includes(q.id),b=el('button',((t=='Pets'||t=='Guns')&&GLOWS[versionOf(q.name)]?'🌟 ':'')+q.name+power(t,q.id)+(using(t,q.id)?' · equipped':has?(t=='Builds'?' · in build menu':' · equip'):' · '+q.cost+' gems'),()=>{if(!has){if(!pay(q.cost))return;OWN[t]().push(q.id)}use(t,q.id);keep();again()});b.style.borderColor=q.col;if(pictured(t))icon(t,q.id,b)}
+}
+/* GUN FORGE: turns each gun Golden, then Cosmic, Legendary and Super Cosmic. A step costs the difference in price from the best one you own, and gives you the versions below it too */
+const FORGE=['Golden','Cosmic','Legendary','Super Cosmic'];
+const forgeGun=(k,L)=>{
+ const steps=FORGE.map(w=>L.find(q=>q.name==w+' '+k)),at=steps.reduce((n,q,i)=>save.mg.includes(q.id)?i:n,-1);
+ return{k,steps,at,cost:i=>steps[i].cost-(at<0?0:steps[at].cost),
+  to(i){for(const q of steps.slice(0,i+1))if(!save.mg.includes(q.id))save.mg.push(q.id);if(L.some(q=>q.id==save.gunM))save.gunM=steps[i].id}}};
+const forgeGuns=()=>[...kinds('Guns')].map(q=>forgeGun(...q));
+const forgePic=o=>o.at<0?Object.keys(GUNS).find(k=>!GUNS[k].mega&&gunName(GUNS[k])==o.k)||kinds('Guns').get(o.k)[0].id:o.steps[o.at].id;
+function forge(){
+ panel('GUN FORGE · '+gemText()+' gems');el('button','Back',shopHub);
+ el('div','Turn any gun Golden, then Cosmic, Legendary and Super Cosmic. Each step hits harder!');
+ const all=forgeGuns();
+ for(const o of all){const b=el('button',o.k+' · '+(o.at<0?'plain':FORGE[o.at])+(o.steps.some(q=>q.id==save.gunM)?' · equipped':'')+(o.at==3?' · ✔ top level':'')+' ▶',()=>forgeOne(o.k));if(o.at>=0)b.style.borderColor=o.steps[o.at].col;icon('Guns',forgePic(o),b)}
+ el('h3','Upgrade every gun at once');
+ FORGE.forEach((w,i)=>buyAll(w+' versions of every gun',all.filter(o=>o.at<i).map(o=>({own:{includes:()=>false,push:()=>o.to(i)},id:o.k,cost:o.cost(i)})),forge));
+}
+function forgeOne(k){
+ const o=forgeGun(k,kinds('Guns').get(k)),i=o.at+1,next=o.steps[i],again=()=>{keep();forgeOne(k)};
+ panel('FORGE '+k.toUpperCase()+' · '+gemText()+' gems');el('button','Back',forge);
+ {const d=el('div','');d.className='show';stage(d,o.steps.map(q=>'Guns:'+q.name));d.append('⚒️ '+k+': '+(o.at<0?'plain':FORGE[o.at])+' now')}
+ if(next){const b=el('button','⚒️ Upgrade to '+FORGE[i]+power('Guns',next.id)+' · '+o.cost(i)+' gems',()=>{if(!pay(o.cost(i))){b.textContent='Not enough gems yet. You need '+(o.cost(i)-save.gems)+' more';return}o.to(i);save.gunM=next.id;beep(520,.1);beep(1040,.35);again()});b.className='gift'}
+ else el('div','✔ Super Cosmic! This gun is as strong as it gets.');
+ o.steps.forEach((q,n)=>{const has=save.mg.includes(q.id),on=save.gunM==q.id;
+  if(has){const b=el('button','🌟 '+q.name+power('Guns',q.id)+(on?' · equipped':' · equip'),()=>{use('Guns',q.id);again()});b.style.borderColor=q.col;icon('Guns',q.id,b)}
+  else line('🔒 '+q.name+power('Guns',q.id)+' · level '+(n+1),0)});
 }
 function mega(){panel('MEGA COLLECTION · '+total()+' items');el('button','Back',shopHub);buyAll('the whole Mega Collection',Object.keys(MEGA).flatMap(megaGoods),mega);for(const t in MEGA)el('button',t+' ('+MEGA[t].length+')',()=>megaPage(t))}
 const r10=reset;
