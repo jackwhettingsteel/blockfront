@@ -497,6 +497,7 @@ function askCode(then){
 /* UPDATE LOG: every time the game is edited, add one line at the TOP: [date, what changed, ...up to 4 things to show off]. Keep it short, plain and free of names.
    Every update has a moving showcase. Things are 'Skins:', 'Pets:', 'Guns:', 'Builds:', 'Bullets:', 'Chests:' (a chest skin) or 'Monsters:' and a name, or just an emoji. With none, it shows the emoji the text starts with. */
 const UPDATES=[
+ ['31 Dec 2026','⏰ New Year countdown: watch the clock tick down on the main menu, count the last ten seconds in big numbers, and see fireworks at midnight','⏰','Monsters:clock','🎆','Skins:New Year Star'],
  ['30 Dec 2026','⚒️ New Gun Forge in the shop: turn any gun Golden, then Cosmic, Legendary and Super Cosmic, or upgrade every gun at once','Guns:Golden Shotgun','Guns:Cosmic Shotgun','Guns:Legendary Shotgun','Guns:Super Cosmic Shotgun'],
  ['30 Dec 2026','👆 Tap to build: press BUILD or pick something from the MENU, then tap the ground to place it there. Drag to place a whole row, and press Done when you finish','👆','Builds:Brick','Builds:Turret','Builds:Campfire'],
  ['30 Dec 2026','🎆 New Year’s event: it starts on 1 January, when Christmas makes way. Fireworks over Night city, sparky firecracker monsters, the Midnight Clock boss and three new skins to win','Skins:Firecracker','Monsters:firecracker','Monsters:clock','Skins:Midnight Clock'],
@@ -2120,6 +2121,66 @@ heldGun=()=>{
 const statBox=(k,v)=>{const e=document.createElement('span'),s=document.createElement('small');e.className='stat';s.textContent=k+' ';e.append(s,String(v));return e};
 const uiHud=hud;
 hud=()=>{uiHud();if(hp>(innerWidth<360?3:5)&&innerWidth<420)life.textContent='♥×'+hp;info.replaceChildren(...info.textContent.split(' · ').map(t=>{const i=t.lastIndexOf(' ');return i<0?statBox('Name',t):statBox(t.slice(0,i),t.slice(i+1))}))};
+/* ---------- the New Year countdown: a clock on the main menu from Christmas Day, a small one in the last hour wherever you are, then 10 to 1 and fireworks ----------
+   It goes by the clock of the device, so everyone gets their own midnight. It never catches taps, so it can't get in the way of playing. */
+{const css=document.createElement('style');css.textContent=`
+.nyc{display:block;text-align:center;padding:14px;border-radius:14px;background:linear-gradient(135deg,#1d2a5c,#5a2a7a);color:#fff}
+.nyc b{display:block;font:800 16px/1.3 var(--font);color:#ffe14d}
+.nyc div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.nyc span{font:800 28px/1.1 var(--font);font-variant-numeric:tabular-nums;padding:8px 0;border-radius:10px;background:rgba(255,255,255,.14)}
+.nyc small{display:block;font:600 12px/1.4 var(--font)}
+#nyBig,#nyChip{position:fixed;pointer-events:none;z-index:9}
+#nyBig{inset:0;display:grid;place-items:center}
+#nyBig canvas{position:absolute;inset:0;width:100%;height:100%}
+#nyBig b{position:relative;text-align:center;padding:0 16px;color:#ffe14d;font:800 min(40vw,220px)/1.1 var(--font);-webkit-text-stroke:10px #1d2a5c;paint-order:stroke fill;opacity:.85}
+#nyBig b.party{font-size:min(14vw,76px);opacity:1}
+/* while playing it sits at the top and is smaller, so it doesn't hide you */
+#menu[hidden]~#nyBig{place-items:start center}#menu[hidden]~#nyBig b{margin-top:calc(60px + env(safe-area-inset-top,0px));font-size:min(22vw,100px)}#menu[hidden]~#nyBig b.party{font-size:min(5.7vw,44px);-webkit-text-stroke-width:6px}
+#nyChip{left:50%;transform:translateX(-50%);top:calc(56px + env(safe-area-inset-top,0px));padding:5px 14px;border-radius:99px;background:#1d2a5c;color:#ffe14d;font:800 15px/1.3 var(--font);font-variant-numeric:tabular-nums;white-space:nowrap;opacity:.9}
+#nyBig[hidden],#nyChip[hidden]{display:none}`;document.head.append(css)}
+const nyBox=(tag,id)=>{const e=document.createElement(tag);e.id=id;e.hidden=true;document.body.append(e);return e},nyBig=nyBox('div','nyBig'),nyChip=nyBox('div','nyChip'),nySky=document.createElement('canvas'),nyText=document.createElement('b');
+nySky.setAttribute('aria-hidden','true');nyText.setAttribute('role','status');nyBig.append(nySky,nyText);
+const two=n=>String(n).padStart(2,'0');
+/* seconds left until next year on this device, counted up so that 0 means midnight */
+const nyLeft=()=>{const n=new Date();return Math.ceil((new Date(n.getFullYear()+1,0,1)-n)/1000)};
+let nyYear=new Date().getFullYear(),nyShown=-1,nyParty=0;
+function nyCard(){
+ const n=new Date(),old=menu.querySelector('.nyc'),first=n.getMonth()==0&&n.getDate()==1;
+ if(!first&&!newYearSoon()){if(old)old.remove();return}
+ const e=old||document.createElement('div');e.className='nyc';
+ if(!old){const t=document.createElement('b');t.textContent=first?'🎆 Happy New Year '+n.getFullYear()+'! 🎆':'🎆 Countdown to '+(n.getFullYear()+1);e.append(t);
+  if(!first){const row=document.createElement('div');row.setAttribute('role','timer');for(const k of ['days','hours','mins','secs']){const q=document.createElement('span'),s=document.createElement('small');s.textContent=k;q.append('',s);row.append(q)}e.append(row)}
+  menu.querySelector('.go').before(e)}
+ if(!first){const s=nyLeft();[s/86400|0,(s/3600|0)%24,(s/60|0)%60,s%60].forEach((v,i)=>e.querySelectorAll('span')[i].firstChild.data=two(v))}
+}
+const nyHome=home;
+home=msg=>{nyHome(msg);if(name&&menu.querySelector('.logo'))nyCard()};
+/* fireworks over everything, drawn with the same brush as the ones in the game */
+function nyFire(){
+ const left=nyParty-performance.now();if(left<=0){nyBig.hidden=true;return}
+ const w=nyBig.clientWidth,h=nyBig.clientHeight,was=g;if(nySky.width!=w||nySky.height!=h){nySky.width=w;nySky.height=h}
+ g=nySky.getContext('2d');g.clearRect(0,0,w,h);try{fireworks(w,h,calm?.5:performance.now()/450,Math.min(w,h)*.3,Math.min(1,left/1500))}finally{g=was}
+ nyText.style.opacity=Math.min(1,left/1000);requestAnimationFrame(nyFire);
+}
+function nyMidnight(){
+ EVENT=eventNow();nyChip.hidden=true;nyText.className='party';nyText.textContent='🎆 HAPPY NEW YEAR '+nyYear+'! 🎆';nyBig.hidden=false;
+ if(!(nyParty>performance.now())){nyParty=performance.now()+10000;nyFire()}
+ [523,659,784,1047,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.35,.06),i*170));
+ if(!menu.hidden&&menu.querySelector('.nyc'))home();
+}
+function nyTick(){
+ const y=new Date().getFullYear(),s=nyLeft();
+ /* only a midnight that has just happened gets the party, not one slept through */
+ if(y!=nyYear){const just=y==nyYear+1&&Date.now()-new Date(y,0,1)<60000;nyYear=y;nyShown=-1;nyBig.hidden=nyChip.hidden=true;if(just)nyMidnight();else if(!menu.hidden&&menu.querySelector('.nyc'))home();return}
+ if(s==nyShown)return;nyShown=s;
+ if(!menu.hidden&&menu.querySelector('.nyc'))nyCard();
+ if(nyParty>performance.now())return;
+ nyChip.hidden=s>3600||s<=10||!!(!menu.hidden&&menu.querySelector('.nyc'));if(!nyChip.hidden)nyChip.textContent='🎆 '+nyClock(s);
+ nyBig.hidden=s>10||s<1;
+ if(!nyBig.hidden){nyText.className='';nyText.style.opacity='';nyText.textContent=s;beep(s>3?660:880,.12,.06);if(!calm)nyText.animate([{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:350,easing:'ease-out'})}
+}
+const nyClock=s=>two(s/60|0)+':'+two(s%60);
+setInterval(nyTick,100);
 home();requestAnimationFrame(loop);
 </script>
 </body></html>
