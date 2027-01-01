@@ -497,6 +497,7 @@ function askCode(then){
 /* UPDATE LOG: every time the game is edited, add one line at the TOP: [date, what changed, ...up to 4 things to show off]. Keep it short, plain and free of names.
    Every update has a moving showcase. Things are 'Skins:', 'Pets:', 'Guns:', 'Builds:', 'Bullets:', 'Chests:' (a chest skin) or 'Monsters:' and a name, or just an emoji. With none, it shows the emoji the text starts with. */
 const UPDATES=[
+ ['1 Jan 2027','🍪 New Royal Cookie Chest skin for the owner: every treasure chest turns into a cookie box with icing, a crown and orbiting cookies','Chests:Royal Cookie Chest','Skins:Royal Cookie','🍪'],
  ['1 Jan 2027','👑 The owner doesn’t have to do quests any more: every quest skin is ready to wear from the Quests page','👑','Skins:Santa','Skins:Legend','Skins:Midnight Clock'],
  ['31 Dec 2026','⏰ New Year countdown: watch the clock tick down on the main menu, count the last ten seconds in big numbers, and see fireworks at midnight','⏰','Monsters:clock','🎆','Skins:New Year Star'],
  ['30 Dec 2026','⚒️ New Gun Forge in the shop: turn any gun Golden, then Cosmic, Legendary and Super Cosmic, or upgrade every gun at once','Guns:Golden Shotgun','Guns:Cosmic Shotgun','Guns:Legendary Shotgun','Guns:Super Cosmic Shotgun'],
@@ -727,7 +728,8 @@ function chestShop(){
  panel('CHEST SKINS · '+gemText()+' gems');el('button','Back',shopHub);el('div','Change how the treasure chests you find in the game look. Glowing chests still have the best loot!');
  buyAll('all chest skins',L.map(([q,i])=>({own:save.skins,id:i,cost:lastOf(q)})),again);
  shopItem('Chests',['Classic chests','#a8703a',0],0,[0],save.chestSkin,set,again);
- for(const [q,i] of L)shopItem('Chests',q,i,save.skins,save.chestSkin,set,again);
+ /* the owner sees the owner-only ones first */
+ for(const [q,i] of opOn?[...L.filter(e=>ownerOnly(e[0])),...L.filter(e=>!ownerOnly(e[0]))]:L)shopItem('Chests',q,i,save.skins,save.chestSkin,set,again);
 }
 function quests(){
  panel('QUESTS');el('button','Back',()=>home());
@@ -819,7 +821,8 @@ const CHEST_LOOKS={
  'Galaxy Chest':{wood:'#1b1446',dark:'#0f0a2c',lid:'#2c2068',band:'#a24dff',gem:'#6fe8ff',low(){krs('#fff',[-8,3,1.5,1.5],[6,7,1.5,1.5],[-6,9,1,1],[7,2,1,1])},more(){krs('#fff',[-8,3,1.5,1.5],[5,2,1.5,1.5],[-5,6,1,1]);kp('#ffe14d',0,-11,1.6,-7,5.5,-6.5,2.4,-4,3.5,0,0,-2.2,-3.5,0,-2.4,-4,-5.5,-6.5,-1.6,-7);for(let i=0;i<4;i++){const a=(calm?0:mT*1.6)+i*1.571;kc(['#ffe14d','#6fe8ff','#ff4df0','#7dff6a'][i],Math.cos(a)*18,8+Math.sin(a)*12,1.8,false)}}},
  'Present Chest':{wood:'#1f8a3b',dark:'#17692c',lid:'#2aa64a',band:'#e0203a',gem:'#ffffff',low(){krs('#fff',[-8,3,2,2],[6,3,2,2],[-6,8,2,2],[5,8,2,2])},more(){kp('#e0203a',0,-1,-9,-8,-10,0);kp('#e0203a',0,-1,9,-8,10,0);kr(-2,-4,4,4,'#ff5a6e');krs('#fff',[-8,4,2,2],[6,4,2,2])}}
 };
-const chestLook=(i=save.chestSkin)=>i&&SKINS[i]?CHEST_LOOKS[SKINS[i][0]]:undefined;
+/* an owner-only chest skin goes back to classic chests while the owner badge is off */
+const chestLook=(i=worn(SKINS,save.chestSkin))=>i&&SKINS[i]?CHEST_LOOKS[SKINS[i][0]]:undefined;
 function chestModel(o,t){
  const q=CHESTS[o.k],open=o.open?Math.min(1,o.open*5):0,z=Math.min(1,(o.age||0)*4),hop=o.open||calm?0:Math.abs(Math.sin(t*2.4))*2*(Math.sin(t*1.2)>0?1:0);
  g.save();g.translate(o.x,o.y);if(o.open>.7)g.globalAlpha=Math.max(0,(1.1-o.open)/.4);g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(0,13,17,4.5,0,0,7);g.fill();
@@ -1281,6 +1284,13 @@ update=dt=>{
 /* New Year's event: a monster, a boss and three quest skins. The skins go at the end of the list: saves store positions. */
 const NY=SKINS.length;
 SKINS.push(['Firecracker','#e0203a','#ffd84a',-1],['New Year Star','#ffcf33','#fff3a0',-1],['Midnight Clock','#1d2a5c','#fff6e0',-1]);
+/* owner-only chest skin to match the Royal Cookie: a cookie box with a purple lid, icing, a crown and a choc-chip cookie lock */
+SKINS.push(['Royal Cookie Chest','#4a1a8a','#c98a45',-2]);
+CHEST_LOOKS['Royal Cookie Chest']={wood:'#c98a45',dark:'#9a6028',lid:'#5a24a8',band:GOLD,gem:'#d9a066',
+ low(){krs('#4a2810',[-8.5,2,2.5,2.5],[5.5,1.5,2.5,2.5],[-7,9.5,2.5,2.5],[6.5,9,2.5,2.5],[-1,10,2,2]);kc('#d9a066',0,2,5);krs('#4a2810',[-2.8,-.6,1.8,1.8],[1.2,-.2,1.8,1.8],[-.8,2,1.8,1.8],[-3,3.4,1.6,1.6],[1.8,3.6,1.6,1.6])},
+ more(){kr(-15,-2,30,4,'#fff');krs('#fff',[-12,2,3,3],[-6,2,3,2],[3,2,3,3],[8,2,3,2]);krs('#ff4d8d',[-12,-.5,3,1],[3,-.5,3,1]);krs('#35d0ff',[-6,-.5,3,1],[9,-.5,3,1]);kCrown(-2);
+  for(let i=0;i<4;i++){const a=(calm?0:mT*1.5)+i*1.571,x=Math.cos(a)*21,y=8+Math.sin(a)*13;kc('#d9a066',x,y,2.8);krs('#4a2810',[x-1.5,y-1.2,1.2,1.2],[x+.4,y+.2,1.2,1.2])}}};
+SUITS['Royal Cookie Chest']={...chestSuit(GOLD,'#ffe14d','#5a24a8',()=>{krs('#4a2810',[-7,7,2.5,2.5],[4.5,6,2.5,2.5],[-1,9,2,2]);kr(-13,-17,26,4,'#fff');krs('#fff',[-11,-13,3,3],[7,-13,3,2]);kCrown(-16)}),b(){kc('rgba(255,207,51,.3)',0,0,23,false)}};
 QUESTS.push(['newyear','Firecracker: defeat 40 firecracker monsters','firecracker',40,NY],['newyear','New Year Star: reach wave 10','wave',10,NY+1],['newyear','Midnight Clock: beat the Midnight Clock boss','clock',1,NY+2]);
 const PARTY=['#ff4d6d','#ffe14d','#4ad0ff','#7dff6a','#ff7ae8','#ffffff'];
 /* clock hands that spin around x,y; line(colour, width, x1, y1, x2, y2) draws them */
