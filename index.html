@@ -497,6 +497,7 @@ function askCode(then){
 /* UPDATE LOG: every time the game is edited, add one line at the TOP: [date, what changed, ...up to 4 things to show off]. Keep it short, plain and free of names.
    Every update has a moving showcase. Things are 'Skins:', 'Pets:', 'Guns:', 'Builds:', 'Bullets:', 'Chests:' (a chest skin) or 'Monsters:' and a name, or just an emoji. With none, it shows the emoji the text starts with. */
 const UPDATES=[
+ ['1 Jan 2027','👑 The owner doesn’t have to do quests any more: every quest skin is ready to wear from the Quests page','👑','Skins:Santa','Skins:Legend','Skins:Midnight Clock'],
  ['31 Dec 2026','⏰ New Year countdown: watch the clock tick down on the main menu, count the last ten seconds in big numbers, and see fireworks at midnight','⏰','Monsters:clock','🎆','Skins:New Year Star'],
  ['30 Dec 2026','⚒️ New Gun Forge in the shop: turn any gun Golden, then Cosmic, Legendary and Super Cosmic, or upgrade every gun at once','Guns:Golden Shotgun','Guns:Cosmic Shotgun','Guns:Legendary Shotgun','Guns:Super Cosmic Shotgun'],
  ['30 Dec 2026','👆 Tap to build: press BUILD or pick something from the MENU, then tap the ground to place it there. Drag to place a whole row, and press Done when you finish','👆','Builds:Brick','Builds:Turret','Builds:Campfire'],
@@ -710,7 +711,7 @@ reset=()=>{r3();biome()};
 draw=dt=>{d3(dt);if(EVENT=='xmas'){const t=performance.now()/1000;for(let i=0;i<40;i++)box((i*97+Math.sin(t+i)*20)%W,(i*53+t*(25+i%5*8))%H,1.5,'#fff')}};
 /* one shop button for a skin or bullet; again redraws the page it is on */
 function shopItem(title,q,i,own,cur,set,again){
- const cost=lastOf(q),vip=ownerOnly(q),has=vip?opOn:own.includes(i),b=el('button',(vip?'👑 ':'')+q[0]+(vip&&!opOn?' · owner only':cur==i?' · equipped':has?' · equip':cost<0?' · quest reward':' · '+cost+' gems'),()=>{if(!has){if(cost<0||!pay(cost))return;own.push(i)}set(i);keep();again()});b.style.borderColor=q[1];icon(title,i,b);
+ const cost=lastOf(q),vip=ownerOnly(q),has=vip?opOn:own.includes(i),b=el('button',(vip?'👑 ':'')+q[0]+(vip&&!opOn?' · owner only':cur==i?' · equipped':has?' · equip':cost<0?opOn?' · free for the owner':' · quest reward':' · '+cost+' gems'),()=>{if(!has){if(cost<0?!opOn:!pay(cost))return;own.push(i)}set(i);keep();again()});b.style.borderColor=q[1];icon(title,i,b);
 }
 /* chest skins dress up the treasure chests found in the game, not the player: any skin whose name ends in Chest is one, and save.chestSkin is the one in use (0 is classic).
    They used to be costumes, so save.suits lists the ones a player already had: those can still be worn too */
@@ -732,6 +733,13 @@ function quests(){
  panel('QUESTS');el('button','Back',()=>home());
  if(EVENT=='newyear')el('div','🎆 New Year’s event is on until January 14! The Midnight Clock strikes on wave 6.');
  if(xmasOn())el('div','🎄 Christmas quests are on until January 6!');
+ /* the owner does not have to do quests: every quest skin, from any season, is theirs to pick here */
+ if(opOn){
+  el('div','👑 You are the owner, so you don’t have to do quests! Tap any quest skin to wear it.');
+  const again=()=>{const y=menu.scrollTop;quests();menu.scrollTop=y};
+  for(const q of QUESTS)shopItem('Skins',SKINS[q[4]],q[4],save.skins,skin,wearSkin,again);
+  return;
+ }
  el('div','Quest progress counts in solo.');
  for(const q of QUESTS)if(active(q)){const n=save.q[q[4]]||0;line((n>=q[3]?'✅ ':'')+q[1]+' · '+Math.min(n,q[3])+'/'+q[3],n/q[3])}
 }
